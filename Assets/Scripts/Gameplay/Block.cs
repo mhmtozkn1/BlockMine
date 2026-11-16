@@ -1,0 +1,105 @@
+using UnityEngine;
+
+/// <summary>Izgaradaki tek bir blok. Hasar alır, canı bitince kırılır.</summary>
+public class Block : MonoBehaviour
+{
+    public BlockData Data { get; private set; }
+    public int Col { get; private set; }
+    public int Row { get; private set; }
+
+    GridManager grid;
+    SpriteRenderer sr;
+    float health;
+    float punch;
+    float baseScale = 1f;
+    bool broken;
+
+    public void Init(GridManager g, BlockData d, int col, int row)
+    {
+        grid = g;
+        Data = d;
+        Col = col;
+        Row = row;
+        health = d.maxHealth;
+
+        sr = gameObject.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 0;
+        ApplySprite(d.sprite != null ? d.sprite : SpriteUtil.White);
+        UpdateVisual();
+    }
+
+    void Update()
+    {
+        if (punch > 0f)
+        {
+            punch = Mathf.MoveTowards(punch, 0f, Time.deltaTime * 5f);
+            transform.localScale = Vector3.one * baseScale * (1f - 0.12f * punch);
+        }
+    }
+
+    public void TakeDamage(float amount)
+    {
+        if (broken) return;
+        health -= amount;
+        punch = 1f;
+        UpdateVisual();
+        if (health <= 0f) Break();
+    }
+
+    // Sprite ne kadar büyük olursa olsun blok GENİŞLİĞİ tam 1 birim olsun (blokların arasında boşluk kalmasın).
+    // Yüksekliği daha fazlaysa (ör. çimen uçları) fazlalık yukarı taşar.
+    void ApplySprite(Sprite s)
+    {
+        if (sr.sprite == s) return;
+        sr.sprite = s;
+        Vector2 size = s.bounds.size;
+        baseScale = 1f / size.x;
+        transform.localScale = Vector3.one * baseScale;
+    }
+
+    // Cana göre sağlam / hafif kırık / çok kırık görseli seçer.
+    void UpdateVisual()
+    {
+        float t = Mathf.Clamp01(health / Data.maxHealth);
+        Sprite target = Data.sprite != null ? Data.sprite : SpriteUtil.White;
+        bool hasStages = Data.lightDamageSprite != null || Data.heavyDamageSprite != null;
+
+        if (t <= 0.33f && Data.heavyDamageSprite != null) target = Data.heavyDamageSprite;
+        else if (t <= 0.66f && Data.lightDamageSprite != null) target = Data.lightDamageSprite;
+
+        ApplySprite(target);
+
+        // Hasar görselleri yoksa yedek olarak blok kararır.
+        sr.color = hasStages ? Color.white : Color.Lerp(new Color(0.55f, 0.55f, 0.55f, 1f), Color.white, t);
+    }
+
+    void Break()
+    {
+        broken = true;
+        SpawnDebris();
+        grid.OnBlockBroken(this);   // para + zincirleme reaksiyon burada
+        Destroy(gameObject);
+    }
+
+    void SpawnDebris()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            GameObject go = new GameObject("Debris");
+            go.transform.position = transform.position + (Vector3)(Random.insideUnitCircle * 0.25f);
+            go.transform.localScale = Vector3.one * baseScale * 0.3f;
+
+            SpriteRenderer r = go.AddComponent<SpriteRenderer>();
+            r.sprite = sr.sprite;
+            r.color = sr.color;
+            r.sortingOrder = 5;
+
+            Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 2f;
+            rb.linearVelocity = new Vector2(Random.Range(-2.5f, 2.5f), Random.Range(1f, 4f));
+            rb.angularVelocity = Random.Range(-360f, 360f);
+
+            Destroy(go, 0.9f);
+        }
+    }
+}

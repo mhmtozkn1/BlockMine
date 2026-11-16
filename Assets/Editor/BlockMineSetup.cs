@@ -1,0 +1,443 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// Menü: BlockMine > Kurulumu Çalıştır
+/// Veri dosyalarını (blok, kazma, level, database) oluşturur ve sahneye GameManager'ı koyar.
+/// Assets/Sprites altında uygun isimli görsel varsa onu kullanır, yoksa geçici (placeholder) görsel üretir.
+/// Tekrar çalıştırmak güvenlidir: mevcut ayarlarınızı (can, hasar...) ezmez, sadece sprite'ları günceller.
+/// </summary>
+public static class BlockMineSetup
+{
+    const string DataDir = "Assets/Data";
+    const string SpriteDir = "Assets/Sprites";
+    const string PlaceholderDir = "Assets/Sprites/Placeholders";
+
+    class BlockDef
+    {
+        public string file, display;
+        public string[] aliases;
+        public float hp;
+        public int reward;
+        public Color baseCol;
+        public Color? spot;
+        public int chainR;
+        public float chainDmg;
+
+        public BlockDef(string file, string display, string[] aliases, float hp, int reward,
+                        Color baseCol, Color? spot, int chainR = 0, float chainDmg = 0f)
+        {
+            this.file = file; this.display = display; this.aliases = aliases; this.hp = hp; this.reward = reward;
+            this.baseCol = baseCol; this.spot = spot; this.chainR = chainR; this.chainDmg = chainDmg;
+        }
+    }
+
+    class LevelDef
+    {
+        public string name;
+        public int rows;
+        public Color bg;
+        public (string key, float top, float bottom)[] spawns;
+    }
+
+    static Color C(int hex)
+    {
+        return new Color(((hex >> 16) & 255) / 255f, ((hex >> 8) & 255) / 255f, (hex & 255) / 255f, 1f);
+    }
+
+    [MenuItem("BlockMine/Kurulumu Çalıştır")]
+    public static void RunSetup()
+    {
+        EnsureFolder(DataDir + "/Blocks");
+        EnsureFolder(DataDir + "/Pickaxes");
+        EnsureFolder(DataDir + "/Levels");
+        EnsureFolder(SpriteDir + "/Blocks");
+        EnsureFolder(SpriteDir + "/Pickaxes");
+        EnsureFolder(PlaceholderDir);
+
+        CheckInputHandling();
+        FixSpriteImporters();
+
+        // ---------------- Bloklar ----------------
+        Color stone = C(0x9A9A9A);
+        BlockDef[] defs =
+        {
+            new BlockDef("CimenliToprak", "Çimenli Toprak", new[]{"cimenlitoprak","grassdirt"}, 10f, 2, C(0x6FA84A), null),
+            new BlockDef("Toprak", "Toprak", new[]{"toprak","dirt"}, 10f,   2,   C(0xD98C6C), null),
+            new BlockDef("Tas",    "Taş",    new[]{"tas","stone"},           25f,   5,   stone,       null),
+            new BlockDef("Komur",  "Kömür",  new[]{"komur","coal"},          50f,   12,  stone,       C(0x2B2B2B)),
+            new BlockDef("Demir",  "Demir",  new[]{"demir","iron"},          100f,  30,  stone,       C(0xE0A878)),
+            new BlockDef("Gumus",  "Gümüş",  new[]{"gumus","silver"},        160f,  55,  stone,       C(0xE8EEF5)),
+            new BlockDef("Altin",  "Altın",  new[]{"altin","gold"},          250f,  90,  stone,       C(0xFFD23F)),
+            new BlockDef("Elmas",  "Elmas",  new[]{"elmas","diamond"},       400f,  180, stone,       C(0x4FE3F0)),
+            new BlockDef("Ruby",   "Ruby",   new[]{"ruby","yakut"},          800f,  450, stone,       C(0xE0203A), 1, 120f),
+        };
+
+        Dictionary<string, BlockData> blockMap = new Dictionary<string, BlockData>();
+        List<BlockData> blockList = new List<BlockData>();
+        int realBlockSprites = 0;
+        foreach (BlockDef d in defs)
+        {
+            Sprite sp = FindSprite(d.aliases);
+            if (sp != null) realBlockSprites++;
+            else sp = MakeBlockSprite(d.file, d.baseCol, d.spot);
+
+            bool isNew;
+            BlockData asset = LoadOrCreate<BlockData>(DataDir + "/Blocks/" + d.file + ".asset", out isNew);
+            if (isNew)
+            {
+                asset.displayName = d.display;
+                asset.maxHealth = d.hp;
+                asset.reward = d.reward;
+                asset.chainRadius = d.chainR;
+                asset.chainDamage = d.chainDmg;
+            }
+            asset.sprite = sp;
+            asset.lightDamageSprite = FindSprite(Suffixed(d.aliases, "hafif", "hafifkirik", "catlak1", "2"));
+            asset.heavyDamageSprite = FindSprite(Suffixed(d.aliases, "kirik", "tamkirik", "catlak2", "3"));
+            EditorUtility.SetDirty(asset);
+            blockMap[d.file] = asset;
+            blockList.Add(asset);
+        }
+
+        // Çimenli toprağın kendi hasar görseli yoksa düz toprağınkini kullan.
+        BlockData grassBlock = blockMap["CimenliToprak"];
+        BlockData dirtBlock = blockMap["Toprak"];
+        if (grassBlock.lightDamageSprite == null) grassBlock.lightDamageSprite = dirtBlock.lightDamageSprite;
+        if (grassBlock.heavyDamageSprite == null) grassBlock.heavyDamageSprite = dirtBlock.heavyDamageSprite;
+        EditorUtility.SetDirty(grassBlock);
+
+        // ---------------- Kazmalar (9 seviye: her bölgede 3) ----------------
+        string[] pickNames = { "Tahta", "Gelişmiş Tahta", "Taş", "Demir", "Gelişmiş Demir", "Altın", "Elmas", "Gelişmiş Elmas", "Ruby" };
+        string[][] pickAliases =
+        {
+            new[]{"kazmatahta","tahtakazma","woodpickaxe"},
+            new[]{"kazmagelismistahta","gelismistahtakazma"},
+            new[]{"kazmatas","taskazma","stonepickaxe"},
+            new[]{"kazmademir","demirkazma","ironpickaxe"},
+            new[]{"kazmagelismisdemir","gelismisdemirkazma"},
+            new[]{"kazmaaltin","altinkazma","goldpickaxe"},
+            new[]{"kazmaelmas","elmaskazma","diamondpickaxe"},
+            new[]{"kazmagelismiselmas","gelismiselmaskazma"},
+            new[]{"kazmaruby","rubykazma","rubypickaxe"},
+        };
+        float[] damage     = { 5f, 11f, 24f, 52f, 110f, 230f, 480f, 1000f, 2100f };
+        int[]   durability = { 10, 12, 14, 16, 18, 20, 22, 24, 26 };
+        float[] interval   = { 0.40f, 0.38f, 0.36f, 0.34f, 0.32f, 0.30f, 0.28f, 0.26f, 0.24f };
+        int[]   buyCost    = { 20, 35, 60, 100, 170, 300, 600, 1000, 1800 };
+        Color[] tints = { C(0xC08A5A), C(0xE0B97F), C(0x9A9A9A), C(0xD0D0D8), C(0x9FB6CD), C(0xFFD34D), C(0x5FE0F5), C(0x2AA7D8), C(0xFF4D5E) };
+
+        Sprite genericPick = FindSprite("kazma", "pickaxe", "tool");
+        List<PickaxeData> pickList = new List<PickaxeData>();
+        int realPickSprites = 0;
+        for (int lv = 1; lv <= pickNames.Length; lv++)
+        {
+            List<string> names = new List<string>(pickAliases[lv - 1]) { "kazma" + lv, "pickaxe" + lv, "tool" + lv };
+            Sprite sp = FindSprite(names.ToArray());
+            bool specific = sp != null;   // bu seviyeye özel görsel var mı?
+            if (specific) realPickSprites++;
+            else if (genericPick != null) { sp = genericPick; realPickSprites++; }
+            else sp = MakePickaxeSprite();
+
+            bool isNew;
+            PickaxeData asset = LoadOrCreate<PickaxeData>(DataDir + "/Pickaxes/Pickaxe" + lv + ".asset", out isNew);
+            if (isNew)
+            {
+                asset.damage = damage[lv - 1];
+                asset.durability = durability[lv - 1];
+                asset.hitInterval = interval[lv - 1];
+                asset.fallSpeed = 9f;
+                asset.buyCost = buyCost[lv - 1];
+            }
+            asset.level = lv;
+            asset.displayName = pickNames[lv - 1];
+            asset.sprite = sp;
+            // Gerçek görsel (özel ya da ortak) varsa renklendirme yok; sadece geçici görselde seviyeyi renkle ayırt et.
+            asset.tint = (specific || genericPick != null) ? Color.white : tints[lv - 1];
+            EditorUtility.SetDirty(asset);
+            pickList.Add(asset);
+        }
+
+        // ---------------- Level'lar (8 adet, 3 derinlik bölgesi) ----------------
+        LevelDef[] lvDefs =
+        {
+            new LevelDef { name = "Yüzey Madeni 1", rows = 10, bg = C(0x6FB3F2), spawns = new[]{ ("Toprak",1f,0.6f), ("Tas",0f,0.4f) } },
+            new LevelDef { name = "Yüzey Madeni 2", rows = 10, bg = C(0x7C8FB5), spawns = new[]{ ("Toprak",0.5f,0f), ("Tas",1f,1f), ("Komur",0f,0.35f) } },
+            new LevelDef { name = "Kömür Damarları (geçiş)", rows = 12, bg = C(0x6A6E85), spawns = new[]{ ("Tas",0.6f,0.2f), ("Komur",1f,1f), ("Demir",0f,0.5f) } },
+            new LevelDef { name = "Demir Madeni", rows = 12, bg = C(0x54506A), spawns = new[]{ ("Tas",0.3f,0f), ("Komur",0.3f,0f), ("Demir",1f,1f), ("Gumus",0f,0.4f) } },
+            new LevelDef { name = "Gümüş Madeni", rows = 12, bg = C(0x443F59), spawns = new[]{ ("Demir",0.5f,0.2f), ("Gumus",1f,1f), ("Altin",0f,0.3f) } },
+            new LevelDef { name = "Altın Madeni (geçiş)", rows = 12, bg = C(0x38304A), spawns = new[]{ ("Gumus",0.3f,0f), ("Altin",1f,1f), ("Elmas",0f,0.5f) } },
+            new LevelDef { name = "Kristal Derinliği 1", rows = 12, bg = C(0x2B2240), spawns = new[]{ ("Altin",0.4f,0.1f), ("Elmas",1f,1f), ("Ruby",0f,0.2f) } },
+            new LevelDef { name = "Kristal Derinliği 2", rows = 12, bg = C(0x1E1230), spawns = new[]{ ("Elmas",1f,0.6f), ("Ruby",0.3f,1f) } },
+        };
+
+        int[] shopLevels = { 1, 1, 4, 4, 4, 7, 7, 7 };   // Tahta -> Demir -> Elmas
+        List<LevelData> levelList = new List<LevelData>();
+        for (int i = 0; i < lvDefs.Length; i++)
+        {
+            bool isNew;
+            LevelData asset = LoadOrCreate<LevelData>(DataDir + "/Levels/Level" + (i + 1) + ".asset", out isNew);
+            if (isNew)
+            {
+                asset.levelName = lvDefs[i].name;
+                asset.rows = lvDefs[i].rows;
+                asset.background = lvDefs[i].bg;
+                List<LevelData.SpawnEntry> entries = new List<LevelData.SpawnEntry>();
+                foreach (var sp in lvDefs[i].spawns)
+                {
+                    entries.Add(new LevelData.SpawnEntry { block = blockMap[sp.key], weightTop = sp.top, weightBottom = sp.bottom });
+                }
+                asset.spawns = entries.ToArray();
+            }
+            asset.shopPickaxeLevel = shopLevels[i];
+            asset.topRowBlock = (i == 0) ? blockMap["CimenliToprak"] : null;   // sadece Level 1'in en üst satırı çimenli
+            EditorUtility.SetDirty(asset);
+            levelList.Add(asset);
+        }
+
+        // ---------------- Database ----------------
+        bool dbNew;
+        GameDatabase db = LoadOrCreate<GameDatabase>(DataDir + "/GameDatabase.asset", out dbNew);
+        db.blocks = blockList.ToArray();
+        db.pickaxes = pickList.ToArray();
+        db.levels = levelList.ToArray();
+        EditorUtility.SetDirty(db);
+        AssetDatabase.SaveAssets();
+
+        // ---------------- Sahne ----------------
+        GameManager gm = Object.FindFirstObjectByType<GameManager>();
+        if (gm == null)
+        {
+            GameObject go = new GameObject("GameManager");
+            gm = go.AddComponent<GameManager>();
+        }
+        gm.database = db;
+        EditorUtility.SetDirty(gm);
+
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            cam.orthographic = true;
+            cam.orthographicSize = 5.5f;
+            cam.transform.position = new Vector3(0f, 1.2f, -10f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = lvDefs[0].bg;
+            EditorUtility.SetDirty(cam);
+        }
+
+        var scene = EditorSceneManager.GetActiveScene();
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!string.IsNullOrEmpty(scene.path)) EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        string msg = "BlockMine kurulumu tamam.\n\n" +
+                     "Blok görselleri: " + realBlockSprites + "/8 gerçek, kalanı geçici.\n" +
+                     "Kazma görselleri: " + realPickSprites + "/9 gerçek, kalanı geçici.\n\n" +
+                     "Şimdi Play'e basabilirsiniz.";
+        Debug.Log(msg);
+        EditorUtility.DisplayDialog("BlockMine", msg, "Tamam");
+    }
+
+    [MenuItem("BlockMine/Değerleri Sıfırla (Assets/Data silinir)")]
+    public static void ResetData()
+    {
+        if (!EditorUtility.DisplayDialog("BlockMine",
+                "Assets/Data içindeki tüm blok, kazma ve level ayarları silinip varsayılanlarla yeniden oluşturulacak. Devam edilsin mi?",
+                "Evet", "İptal")) return;
+        AssetDatabase.DeleteAsset(DataDir);
+        RunSetup();
+    }
+
+    // ---------------- Yardımcılar ----------------
+
+    static string[] Suffixed(string[] aliases, params string[] suffixes)
+    {
+        List<string> list = new List<string>();
+        foreach (string s in suffixes)
+            foreach (string a in aliases)
+                list.Add(a + s);
+        return list.ToArray();
+    }
+
+    static void CheckInputHandling()
+    {
+        Object[] assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+        if (assets == null || assets.Length == 0) return;
+        SerializedObject so = new SerializedObject(assets[0]);
+        SerializedProperty p = so.FindProperty("activeInputHandler");
+        if (p != null && p.intValue == 0)
+        {
+            Debug.LogWarning("BlockMine: Active Input Handling 'Input Manager (Old)' görünüyor. " +
+                             "Edit > Project Settings > Player > Other Settings > Active Input Handling değerini " +
+                             "'Input System Package (New)' ya da 'Both' yapıp Unity'yi yeniden başlatın.");
+        }
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = Path.GetDirectoryName(path).Replace('\\', '/');
+        string name = Path.GetFileName(path);
+        EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, name);
+    }
+
+    static T LoadOrCreate<T>(string path, out bool isNew) where T : ScriptableObject
+    {
+        T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        isNew = asset == null;
+        if (isNew)
+        {
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+        }
+        return asset;
+    }
+
+    /// <summary>Assets/Sprites altına atılan PNG'lerin Sprite olarak içe aktarıldığından emin olur.</summary>
+    static void FixSpriteImporters()
+    {
+        foreach (string g in AssetDatabase.FindAssets("t:Texture2D", new[] { SpriteDir }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(g);
+            if (p.StartsWith(PlaceholderDir)) continue;
+            TextureImporter imp = AssetImporter.GetAtPath(p) as TextureImporter;
+            if (imp == null) continue;
+            if (imp.textureType != TextureImporterType.Sprite || imp.spriteImportMode != SpriteImportMode.Single)
+            {
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.alphaIsTransparency = true;
+                imp.SaveAndReimport();
+            }
+        }
+    }
+
+    static string Norm(string s)
+    {
+        s = s.ToLowerInvariant();
+        s = s.Replace('ı', 'i').Replace('ş', 's').Replace('ğ', 'g').Replace('ü', 'u').Replace('ö', 'o').Replace('ç', 'c');
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (char ch in s) if (char.IsLetterOrDigit(ch)) sb.Append(ch);
+        return sb.ToString();
+    }
+
+    static bool Matches(string file, string key)
+    {
+        return file == key || file == key + "1" || file == key + "blok" || file == key + "block" || file == key + "ore" ||
+               file == "blok" + key || file == "block" + key;
+    }
+
+    /// <summary>Assets/Sprites altında (Placeholders hariç) verilen isimlerden biriyle eşleşen sprite'ı bulur.</summary>
+    static Sprite FindSprite(params string[] names)
+    {
+        string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { SpriteDir });
+        foreach (string n in names)
+        {
+            string key = Norm(n);
+            foreach (string g in guids)
+            {
+                string p = AssetDatabase.GUIDToAssetPath(g);
+                if (p.StartsWith(PlaceholderDir)) continue;
+                string file = Norm(Path.GetFileNameWithoutExtension(p));
+                if (Matches(file, key))
+                {
+                    Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(p);
+                    if (s != null) return s;
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---------------- Geçici (placeholder) görseller ----------------
+
+    static Sprite SavePng(Texture2D tex, string path)
+    {
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(path);
+        TextureImporter imp = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (imp != null)
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = 64;
+            imp.filterMode = FilterMode.Point;
+            imp.alphaIsTransparency = true;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    static Sprite MakeBlockSprite(string file, Color baseCol, Color? spot)
+    {
+        string path = PlaceholderDir + "/" + file + ".png";
+        Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (existing != null) return existing;
+
+        const int N = 64;
+        Texture2D tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        Color[] px = new Color[N * N];
+        Color border = new Color(baseCol.r * 0.7f, baseCol.g * 0.7f, baseCol.b * 0.7f, 1f);
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+                px[y * N + x] = (x < 3 || y < 3 || x >= N - 3 || y >= N - 3) ? border : baseCol;
+
+        int seed = 7;
+        foreach (char ch in file) seed = seed * 31 + ch;
+        System.Random rng = new System.Random(seed);
+        Color spotCol = spot.HasValue ? spot.Value
+                      : new Color(baseCol.r * 0.85f, baseCol.g * 0.85f, baseCol.b * 0.85f, 1f);
+        int count = spot.HasValue ? 9 : 14;
+        for (int k = 0; k < count; k++)
+        {
+            int size = spot.HasValue ? rng.Next(5, 9) : rng.Next(3, 6);
+            int cx = rng.Next(6, N - 6 - size);
+            int cy = rng.Next(6, N - 6 - size);
+            for (int y = cy; y < cy + size; y++)
+                for (int x = cx; x < cx + size; x++)
+                    px[y * N + x] = spotCol;
+        }
+        tex.SetPixels(px);
+        tex.Apply();
+        return SavePng(tex, path);
+    }
+
+    static Sprite MakePickaxeSprite()
+    {
+        string path = PlaceholderDir + "/Pickaxe.png";
+        Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (existing != null) return existing;
+
+        const int N = 64;
+        Texture2D tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        Color[] px = new Color[N * N];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color(0f, 0f, 0f, 0f);
+        tex.SetPixels(px);
+
+        Color handle = new Color(0.85f, 0.68f, 0.45f, 1f);
+        Color head = Color.white;
+        // sap
+        for (float t = 0f; t <= 1f; t += 0.01f)
+            Brush(tex, Mathf.Lerp(20f, 36f, t), Mathf.Lerp(6f, 46f, t), 2.5f, handle);
+        // kafa
+        for (float t = 0f; t <= 1f; t += 0.01f)
+            Brush(tex, Mathf.Lerp(12f, 56f, t), Mathf.Lerp(40f, 52f, t) + Mathf.Sin(t * Mathf.PI) * 6f, 3.5f, head);
+        tex.Apply();
+        return SavePng(tex, path);
+    }
+
+    static void Brush(Texture2D tex, float cx, float cy, float r, Color c)
+    {
+        int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - r)), x1 = Mathf.Min(tex.width - 1, Mathf.CeilToInt(cx + r));
+        int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - r)), y1 = Mathf.Min(tex.height - 1, Mathf.CeilToInt(cy + r));
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) tex.SetPixel(x, y, c);
+    }
+}
