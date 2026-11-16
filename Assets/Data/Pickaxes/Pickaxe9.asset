@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc9784de52bc1245851bd9a73da3c14, type: 3}
+  m_Name: Pickaxe9
+  m_EditorClassIdentifier: Assembly-CSharp::PickaxeData
+  displayName: Ruby
+  level: 9
+  sprite: {fileID: 21300000, guid: c9b81d32a344c9244ae0e99bec7c8455, type: 3}
+  tint: {r: 1, g: 0.3019608, b: 0.36862746, a: 1}
+  damage: 2100
+  hitInterval: 0.24
+  durability: 26
+  fallSpeed: 9
+  buyCost: 1800
