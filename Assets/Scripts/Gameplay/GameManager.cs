@@ -78,6 +78,8 @@ public class GameManager : MonoBehaviour
         levelIndex = Mathf.Clamp(SaveData.GetLevel(), 0, database.levels.Length - 1);   // kaldığın level'dan devam
         board.Clear();
         LoadLevel(levelIndex);
+        // Kazmalar sahne açılınca boş başlar; para kazma almaya yetmiyorsa oyuncu takılmasın diye bir kazmalık para verilir.
+        if (money < Price) money = Price;
         state = GameState.Prepare;
     }
 
