@@ -28,6 +28,8 @@ public class HudView : MonoBehaviour
 
     [Header("Durum yazıları")]
     public Text statusText, bannerText;
+    [Tooltip("Kenarda görünen 'Kazma Güç Bonusu' yazısı (araç sinerjisi)")]
+    public Text synergyText;
 
     [Header("Oyun sonu")]
     public GameObject victoryGroup;

@@ -214,6 +214,7 @@ public class GameManager : MonoBehaviour
     void WireHud()
     {
         if (hud == null) { Debug.LogWarning("GameManager: sahnede HUD (HudView) yok. BlockMine > Kurulumu Çalıştır ile oluşturun."); return; }
+        hud.hintText.text = "Aynı seviyeli iki kazmayı üst üste sürükle: birleşir! Aynı seviyeleri yan yana koyarsan GÜÇ BONUSU alırlar.";
         hud.buyButton.onClick.AddListener(TryBuy);
         hud.dropButton.onClick.AddListener(TryDrop);
         hud.menuButton.onClick.AddListener(() => LeaveTo(SaveData.MenuScene, SaveData.MenuScene));
@@ -284,6 +285,20 @@ public class GameManager : MonoBehaviour
         if (state == GameState.Round) hud.statusText.text = "Kazı sürüyor...  (+" + roundEarned + ")";
         else if (state == GameState.RoundEnd) hud.statusText.text = "Tur bitti!  Kazanç: +" + roundEarned;
         else hud.statusText.text = "";
+
+        // Kazma güç bonusu (araç sinerjisi): yan yana aynı seviyeli kazmaların en yüksek bonusu
+        if (hud.synergyText != null)
+        {
+            float bestSyn = 1f;
+            foreach (Pickaxe px in board.Slots)
+            {
+                if (px == null || (px.state != PickaxeState.Idle && px.state != PickaxeState.Digging)) continue;
+                bestSyn = Mathf.Max(bestSyn, board.SynergyMultiplier(px));
+            }
+            int pct = Mathf.RoundToInt((bestSyn - 1f) * 100f);
+            hud.synergyText.text = "KAZMA GÜÇ BONUSU  +%" + pct;
+            hud.synergyText.color = pct > 0 ? new Color(1f, 0.6f, 0.15f) : new Color(1f, 1f, 1f, 0.55f);
+        }
 
         hud.bannerText.text = bannerTimer > 0f ? banner : "";
         hud.victoryGroup.SetActive(state == GameState.Victory);

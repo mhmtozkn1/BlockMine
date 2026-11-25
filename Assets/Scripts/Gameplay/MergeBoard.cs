@@ -165,14 +165,15 @@ public class MergeBoard : MonoBehaviour
         return y;
     }
 
-    /// <summary>Özgün mekanik: yan sütundaki aynı seviyeli kazmalar ek hasar bonusu verir.</summary>
+    /// <summary>Özgün mekanik (Araç Sinerjisi): yan sütundaki her aynı seviyeli kazma +%25 güç verir (en fazla 2 kat).</summary>
     public float SynergyMultiplier(Pickaxe p)
     {
         int neighbours = 0;
         foreach (Pickaxe o in Slots)
         {
             if (o == null || o == p) continue;
-            if (o.state != PickaxeState.Digging) continue;
+            // Bırakmadan önce (Idle) de sayılır: oyuncu yan yana dizince bonusu hemen görür. Kırılan/biten kazma bonus vermez.
+            if (o.state != PickaxeState.Digging && o.state != PickaxeState.Idle) continue;
             if (o.Level != p.Level) continue;
             if (Mathf.Abs(o.Column - p.Column) == 1) neighbours++;
         }

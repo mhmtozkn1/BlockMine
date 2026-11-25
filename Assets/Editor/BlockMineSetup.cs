@@ -252,7 +252,10 @@ public static class BlockMineSetup
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
+        AssetDatabase.SaveAssets();
         if (File.Exists(MineScenePath)) BuildMenuScenes(db, MineScenePath);
+        // Sahne değişince Unity bellekteki asset'leri boşaltabilir; veritabanını diskten yeniden yükle.
+        db = LoadDb();
         UiBuild.font = db.uiFont;
         BuildMineObjects(db);
 
@@ -294,6 +297,7 @@ public static class BlockMineSetup
 
     static void BuildPreview(GameDatabase db)
     {
+        db = LoadDb() ?? db;
         foreach (LevelPreview old in Object.FindObjectsByType<LevelPreview>(FindObjectsSortMode.None))
         {
             if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -466,9 +470,15 @@ public static class BlockMineSetup
         EditorSceneManager.OpenScene(minePath, OpenSceneMode.Single);
     }
 
+    static GameDatabase LoadDb()
+    {
+        return AssetDatabase.LoadAssetAtPath<GameDatabase>(DataDir + "/GameDatabase.asset");
+    }
+
     static void MakeScreenScene(string path, GameDatabase db, bool menu)
     {
         var sc = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        db = LoadDb();   // NewScene sonrası asset referansı boşalmış olabilir
         UiBuild.font = db.uiFont;
         Camera cam = Camera.main;
         if (cam != null)
@@ -562,6 +572,7 @@ public static class BlockMineSetup
 
     static void BuildMineObjects(GameDatabase db)
     {
+        db = LoadDb() ?? db;
         GameManager gm = Object.FindFirstObjectByType<GameManager>();
         if (gm == null) return;
 
@@ -652,6 +663,10 @@ public static class BlockMineSetup
         hud.buyLabel = t;
         hud.dropButton = UiBuild.Btn(prep, "DROP", "DROP!", 30, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f), UiBuild.V(15f, 40f), UiBuild.V(435f, 150f), blue, out t);
         hud.prepareGroup = prep.gameObject;
+
+        // Kenarda: Kazma Güç Bonusu (MENÜ ve MAĞAZA düğmelerinin arasında)
+        hud.synergyText = UiBuild.Txt(canvas.transform, "Kazma Güç Bonusu", "KAZMA GÜÇ BONUSU  +%0", 17, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0.5f, 1f), UiBuild.V(0.5f, 1f), UiBuild.V(-290f, -245f), UiBuild.V(290f, -175f));
 
         // Durum / duyuru yazıları
         hud.statusText = UiBuild.Txt(canvas.transform, "Durum", "", 26, TextAnchor.MiddleCenter, Color.white,
