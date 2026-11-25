@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: "\xC7imenli Toprak"
   sprite: {fileID: 21300000, guid: 024c806272d9d5047b5fc12c1341d856, type: 3}
   maxHealth: 10
-  reward: 2
+  reward: 5
   vfxColor: {r: 0.43529412, g: 0.65882355, b: 0.2901961, a: 1}
   lightDamageSprite: {fileID: 21300000, guid: 86cb3749a06f0af47b421a94e47b7266, type: 3}
   heavyDamageSprite: {fileID: 21300000, guid: 266b263ad8bbf28499d2cf7cf7b53d2f, type: 3}

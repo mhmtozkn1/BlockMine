@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Elmas
   sprite: {fileID: 21300000, guid: 6543fd82a03a802438ceaf5976c1d1d0, type: 3}
   maxHealth: 400
-  reward: 180
+  reward: 450
   vfxColor: {r: 0.30980393, g: 0.8901961, b: 0.9411765, a: 1}
   lightDamageSprite: {fileID: 21300000, guid: 1d6b22b2ccd827947a92d6b061784f25, type: 3}
   heavyDamageSprite: {fileID: 21300000, guid: 674842504ec125b4899a03df3e94bced, type: 3}

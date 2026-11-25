@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: "Alt\u0131n"
   sprite: {fileID: 21300000, guid: 19fe6a4edd0a6df459ee260a00cbf215, type: 3}
   maxHealth: 250
-  reward: 90
+  reward: 225
   vfxColor: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
   lightDamageSprite: {fileID: 21300000, guid: ed3b979281ccdcb458ca6665af54fbc5, type: 3}
   heavyDamageSprite: {fileID: 21300000, guid: cbab6a92391f42348b4cd377d74f770c, type: 3}

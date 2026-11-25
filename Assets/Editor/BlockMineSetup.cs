@@ -65,15 +65,15 @@ public static class BlockMineSetup
         Color stone = C(0x9A9A9A);
         BlockDef[] defs =
         {
-            new BlockDef("CimenliToprak", "Çimenli Toprak", new[]{"cimenlitoprak","grassdirt"}, 10f, 2, C(0x6FA84A), null),
-            new BlockDef("Toprak", "Toprak", new[]{"toprak","dirt"}, 10f,   2,   C(0xD98C6C), null),
-            new BlockDef("Tas",    "Taş",    new[]{"tas","stone"},           25f,   5,   stone,       null),
-            new BlockDef("Komur",  "Kömür",  new[]{"komur","coal"},          50f,   12,  stone,       C(0x2B2B2B)),
-            new BlockDef("Demir",  "Demir",  new[]{"demir","iron"},          100f,  30,  stone,       C(0xE0A878)),
-            new BlockDef("Gumus",  "Gümüş",  new[]{"gumus","silver"},        160f,  55,  stone,       C(0xE8EEF5)),
-            new BlockDef("Altin",  "Altın",  new[]{"altin","gold"},          250f,  90,  stone,       C(0xFFD23F)),
-            new BlockDef("Elmas",  "Elmas",  new[]{"elmas","diamond"},       400f,  180, stone,       C(0x4FE3F0)),
-            new BlockDef("Ruby",   "Ruby",   new[]{"ruby","yakut"},          800f,  450, stone,       C(0xE0203A), 1, 120f),
+            new BlockDef("CimenliToprak", "Çimenli Toprak", new[]{"cimenlitoprak","grassdirt"}, 10f, 5, C(0x6FA84A), null),
+            new BlockDef("Toprak", "Toprak", new[]{"toprak","dirt"}, 10f,   5,   C(0xD98C6C), null),
+            new BlockDef("Tas",    "Taş",    new[]{"tas","stone"},           25f,   12,   stone,       null),
+            new BlockDef("Komur",  "Kömür",  new[]{"komur","coal"},          50f,   30,  stone,       C(0x2B2B2B)),
+            new BlockDef("Demir",  "Demir",  new[]{"demir","iron"},          100f,  75,  stone,       C(0xE0A878)),
+            new BlockDef("Gumus",  "Gümüş",  new[]{"gumus","silver"},        160f,  138,  stone,       C(0xE8EEF5)),
+            new BlockDef("Altin",  "Altın",  new[]{"altin","gold"},          250f,  225,  stone,       C(0xFFD23F)),
+            new BlockDef("Elmas",  "Elmas",  new[]{"elmas","diamond"},       400f,  450, stone,       C(0x4FE3F0)),
+            new BlockDef("Ruby",   "Ruby",   new[]{"ruby","yakut"},          800f,  1125, stone,       C(0xE0203A), 1, 120f),
         };
 
         Dictionary<string, BlockData> blockMap = new Dictionary<string, BlockData>();
