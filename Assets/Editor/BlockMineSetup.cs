@@ -205,6 +205,7 @@ public static class BlockMineSetup
         db.pickaxes = pickList.ToArray();
         db.levels = levelList.ToArray();
         db.torchSprite = FindSprite("mesale", "torch");
+        db.uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/PressStart2P.ttf");
         EditorUtility.SetDirty(db);
         AssetDatabase.SaveAssets();
 

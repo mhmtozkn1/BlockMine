@@ -194,6 +194,7 @@ public class GameManager : MonoBehaviour
             labelStyle = new GUIStyle(GUI.skin.label);
             labelStyle.fontStyle = FontStyle.Bold;
             labelStyle.wordWrap = true;
+            if (database.uiFont != null) labelStyle.font = database.uiFont;
         }
         if (buttonStyle == null)
         {
@@ -201,12 +202,14 @@ public class GameManager : MonoBehaviour
             buttonStyle.fontSize = 38;
             buttonStyle.fontStyle = FontStyle.Bold;
             buttonStyle.wordWrap = true;
+            if (database.uiFont != null) { buttonStyle.font = database.uiFont; buttonStyle.fontSize = 22; }
         }
     }
 
     void Label(Rect r, string text, int size, TextAnchor anchor, Color color)
     {
-        labelStyle.fontSize = size;
+        // Piksel font geniş olduğu için boyutu küçültüyoruz
+        labelStyle.fontSize = database.uiFont != null ? Mathf.Max(8, Mathf.RoundToInt(size * 0.55f)) : size;
         labelStyle.alignment = anchor;
         labelStyle.normal.textColor = new Color(0f, 0f, 0f, color.a);
         GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, labelStyle);
