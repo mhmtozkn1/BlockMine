@@ -12,16 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd252ce58b6938d4abd2bfdba8f7c062, type: 3}
   m_Name: Level1
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  levelName: "Y\xFCzey Madeni 1"
+  levelName: Level
   rows: 10
   shopPickaxeLevel: 1
-  background: {r: 0.43529412, g: 0.7019608, b: 0.9490196, a: 1}
-  topRowBlock: {fileID: 11400000, guid: 7c9548f40c7a0474f91e92927eab0dc1, type: 2}
+  background: {r: 0.43, g: 0.7, b: 0.95, a: 1}
+  topRowBlock: {fileID: 0}
   seed: 0
-  spawns:
-  - block: {fileID: 11400000, guid: 0d54e25b3f2ce4a4791479f8f0be47f6, type: 2}
-    weightTop: 1
-    weightBottom: 0.6
-  - block: {fileID: 11400000, guid: 4441a3168d1a8aa4e82384623b0c1288, type: 2}
-    weightTop: 0
-    weightBottom: 0.4
+  spawns: []

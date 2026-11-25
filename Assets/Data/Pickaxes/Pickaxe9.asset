@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5bc9784de52bc1245851bd9a73da3c14, type: 3}
   m_Name: Pickaxe9
   m_EditorClassIdentifier: Assembly-CSharp::PickaxeData
-  displayName: Ruby
-  level: 9
-  sprite: {fileID: 21300000, guid: c9b81d32a344c9244ae0e99bec7c8455, type: 3}
-  tint: {r: 1, g: 0.3019608, b: 0.36862746, a: 1}
-  damage: 2100
-  hitInterval: 0.24
-  durability: 26
+  displayName: Kazma
+  level: 1
+  sprite: {fileID: 0}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  damage: 5
+  hitInterval: 0.4
+  durability: 10
   fallSpeed: 9
-  buyCost: 1800
+  buyCost: 20

@@ -14,6 +14,7 @@ public static class BlockMineSetup
 {
     const string DataDir = "Assets/Data";
     const string SpriteDir = "Assets/Sprites";
+    const string MineScenePath = "Assets/Scenes/SampleScene.unity";   // Maden sahnesi
     const string PlaceholderDir = "Assets/Sprites/Placeholders";
 
     class BlockDef
@@ -51,6 +52,8 @@ public static class BlockMineSetup
     [MenuItem("BlockMine/Kurulumu Çalıştır")]
     public static void RunSetup()
     {
+        if (!OpenMineScene()) return;
+
         EnsureFolder(DataDir + "/Blocks");
         EnsureFolder(DataDir + "/Pickaxes");
         EnsureFolder(DataDir + "/Levels");
@@ -239,8 +242,7 @@ public static class BlockMineSetup
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        string minePath = scene.path;
-        if (!string.IsNullOrEmpty(minePath)) BuildMenuScenes(db, minePath);
+        if (File.Exists(MineScenePath)) BuildMenuScenes(db, MineScenePath);
 
         BuildPreview(db);
 
@@ -267,6 +269,7 @@ public static class BlockMineSetup
     [MenuItem("BlockMine/Level'ları Sahneye Diz (Önizleme)")]
     public static void BuildPreviewMenu()
     {
+        if (!OpenMineScene()) return;
         GameDatabase db = AssetDatabase.LoadAssetAtPath<GameDatabase>(DataDir + "/GameDatabase.asset");
         if (db == null || db.levels == null || db.levels.Length == 0)
         {
@@ -413,6 +416,16 @@ public static class BlockMineSetup
     }
 
     // ---------------- Ana Menü ve Mağaza sahneleri ----------------
+
+    /// <summary>Kurulum/önizleme her zaman Maden sahnesinde çalışır (Ana Menü ya da Mağaza açıkken bozulmasın diye).</summary>
+    static bool OpenMineScene()
+    {
+        if (!File.Exists(MineScenePath)) return true;   // sahne yoksa mevcut sahneyle devam
+        if (EditorSceneManager.GetActiveScene().path == MineScenePath) return true;
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
+        EditorSceneManager.OpenScene(MineScenePath, OpenSceneMode.Single);
+        return true;
+    }
 
     static void BuildMenuScenes(GameDatabase db, string minePath)
     {

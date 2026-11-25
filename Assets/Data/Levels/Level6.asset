@@ -12,19 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd252ce58b6938d4abd2bfdba8f7c062, type: 3}
   m_Name: Level6
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  levelName: "Alt\u0131n Madeni (ge\xE7i\u015F)"
-  rows: 12
-  shopPickaxeLevel: 7
-  background: {r: 0.21960784, g: 0.1882353, b: 0.2901961, a: 1}
+  levelName: Level
+  rows: 10
+  shopPickaxeLevel: 1
+  background: {r: 0.43, g: 0.7, b: 0.95, a: 1}
   topRowBlock: {fileID: 0}
   seed: 0
-  spawns:
-  - block: {fileID: 11400000, guid: db568d980c22bd049b536e2d58ed6354, type: 2}
-    weightTop: 0.3
-    weightBottom: 0
-  - block: {fileID: 11400000, guid: a676b190c4e8240499f4ca7a5abf1488, type: 2}
-    weightTop: 1
-    weightBottom: 1
-  - block: {fileID: 11400000, guid: 91b40bd696296fd4ea34e4205ae0e80a, type: 2}
-    weightTop: 0
-    weightBottom: 0.5
+  spawns: []

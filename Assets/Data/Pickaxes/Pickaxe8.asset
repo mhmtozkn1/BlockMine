@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5bc9784de52bc1245851bd9a73da3c14, type: 3}
   m_Name: Pickaxe8
   m_EditorClassIdentifier: Assembly-CSharp::PickaxeData
-  displayName: "Geli\u015Fmi\u015F Elmas"
-  level: 8
-  sprite: {fileID: 21300000, guid: c9b81d32a344c9244ae0e99bec7c8455, type: 3}
-  tint: {r: 0.16470589, g: 0.654902, b: 0.84705883, a: 1}
-  damage: 1000
-  hitInterval: 0.26
-  durability: 24
+  displayName: Kazma
+  level: 1
+  sprite: {fileID: 0}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  damage: 5
+  hitInterval: 0.4
+  durability: 10
   fallSpeed: 9
-  buyCost: 1000
+  buyCost: 20
