@@ -235,7 +235,7 @@ public static class BlockMineSetup
         AssetDatabase.Refresh();
 
         string msg = "BlockMine kurulumu tamam.\n\n" +
-                     "Blok görselleri: " + realBlockSprites + "/8 gerçek, kalanı geçici.\n" +
+                     "Blok görselleri: " + realBlockSprites + "/9 gerçek, kalanı geçici.\n" +
                      "Kazma görselleri: " + realPickSprites + "/9 gerçek, kalanı geçici.\n\n" +
                      "Şimdi Play'e basabilirsiniz.";
         Debug.Log(msg);
