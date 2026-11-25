@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum GameState { Prepare, Round, RoundEnd, Victory }
 
@@ -13,8 +14,11 @@ public class GameManager : MonoBehaviour
 
     const float BaseCamY = 1.2f;
 
-    GridManager grid;
-    MergeBoard board;
+    [Header("Sahne nesneleri (BlockMine > Kurulumu Çalıştır sahneye yerleştirir; boşsa oyun kendisi kurar)")]
+    public GridManager grid;
+    public MergeBoard board;
+    public HudView hud;
+
     Camera cam;
 
     GameState state;
@@ -25,7 +29,7 @@ public class GameManager : MonoBehaviour
     class Popup { public Vector3 pos; public string text; public float age; }
     readonly List<Popup> popups = new List<Popup>();
 
-    GUIStyle labelStyle, buttonStyle;
+    GUIStyle labelStyle;
 
     int shopLevel = 1;   // şu an mağazada satılan kazma seviyesi (bölgeye göre değişir)
 
@@ -59,13 +63,17 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        grid = new GameObject("Grid").AddComponent<GridManager>();
+        if (grid == null) grid = FindFirstObjectByType<GridManager>();
+        if (grid == null) grid = new GameObject("Grid").AddComponent<GridManager>();
         grid.torchSprite = database.torchSprite;
         grid.hitVfx = database.hitVfx;
         grid.breakVfx = database.breakVfx;
         grid.chainVfx = database.chainVfx;
-        board = new GameObject("MergeBoard").AddComponent<MergeBoard>();
+        if (board == null) board = FindFirstObjectByType<MergeBoard>();
+        if (board == null) board = new GameObject("MergeBoard").AddComponent<MergeBoard>();
         board.Init(database, grid, cam);
+        if (hud == null) hud = FindFirstObjectByType<HudView>();
+        WireHud();
         grid.BlockDestroyed += OnBlockDestroyed;
         NewGame();
     }
@@ -94,6 +102,7 @@ public class GameManager : MonoBehaviour
         int newShop = Mathf.Max(1, lv.shopPickaxeLevel);
         if (newShop != shopLevel) { shopLevel = newShop; purchases = 0; }
         if (cam != null) cam.backgroundColor = lv.background;
+        RefreshHudSprites(lv);
     }
 
     void OnBlockDestroyed(Block b)
@@ -153,6 +162,7 @@ public class GameManager : MonoBehaviour
         }
 
         UpdateCamera(dt);
+        UpdateHud();
     }
 
     void FinishRound()
@@ -196,7 +206,87 @@ public class GameManager : MonoBehaviour
         cam.transform.position = p;
     }
 
-    // ---------- Basit arayüz (OnGUI) ----------
+    // ---------- Arayüz (Canvas / HudView) ----------
+
+    void WireHud()
+    {
+        if (hud == null) { Debug.LogWarning("GameManager: sahnede HUD (HudView) yok. BlockMine > Kurulumu Çalıştır ile oluşturun."); return; }
+        hud.buyButton.onClick.AddListener(TryBuy);
+        hud.dropButton.onClick.AddListener(TryDrop);
+        hud.menuButton.onClick.AddListener(() => LeaveTo(SaveData.MenuScene, SaveData.MenuScene));
+        hud.shopButton.onClick.AddListener(() => LeaveTo(SaveData.ShopScene, SaveData.MineScene));
+        hud.restartButton.onClick.AddListener(() => { SaveData.SetLevel(0); NewGame(); });
+    }
+
+    void LeaveTo(string scene, string returnScene)
+    {
+        SaveData.SetMoney(money);
+        SaveData.ReturnScene = returnScene;
+        SceneManager.LoadScene(scene);
+    }
+
+    void RefreshHudSprites(LevelData lv)
+    {
+        if (hud == null) return;
+        for (int i = 0; i < hud.pickaxeIcons.Length && i < database.pickaxes.Length; i++)
+            hud.pickaxeIcons[i].sprite = database.pickaxes[i].sprite;
+
+        BlockData main = null;
+        if (lv.spawns != null && lv.spawns.Length > 0) main = lv.spawns[0].block;
+        if (lv.topRowBlock != null) main = lv.topRowBlock;
+        hud.shopBlockIcon.sprite = main != null ? main.sprite : null;
+        hud.shopBlockIcon.enabled = main != null;
+        PickaxeData shop = database.GetPickaxe(shopLevel);
+        hud.shopPickaxeIcon.sprite = shop != null ? shop.sprite : null;
+    }
+
+    void UpdateHud()
+    {
+        if (hud == null) return;
+        var tr = new System.Globalization.CultureInfo("tr-TR");
+        int count = database.levels.Length;
+        LevelData lv = database.levels[Mathf.Clamp(levelIndex, 0, count - 1)];
+        int lvNo = Mathf.Min(levelIndex + 1, count);
+
+        hud.moneyText.text = UiKit.Money(money);
+        hud.levelNameText.text = lv.levelName.ToUpper(tr);
+        hud.levelCountText.text = lvNo + " / " + count;
+
+        float prog = (lvNo - 1) / (float)count;
+        if (grid != null && grid.TotalBlocks > 0)
+            prog += (1f - grid.RemainingBlocks / (float)grid.TotalBlocks) / count;
+        hud.progressFill.anchorMax = new Vector2(Mathf.Clamp01(prog), 1f);
+
+        int best = Mathf.Max(board.HighestLevel, shopLevel);
+        for (int i = 0; i < hud.pickaxeIcons.Length && i < database.pickaxes.Length; i++)
+        {
+            PickaxeData pd = database.pickaxes[i];
+            Color c = pd.tint;
+            c.a = pd.level <= best ? 1f : 0.3f;
+            hud.pickaxeIcons[i].color = c;
+        }
+
+        hud.depthText.text = "Derinlik " + levelStartDepth + "-" + (levelStartDepth + grid.Rows) + " m";
+
+        bool prepare = state == GameState.Prepare;
+        hud.prepareGroup.SetActive(prepare);
+        if (prepare)
+        {
+            PickaxeData shop = database.GetPickaxe(shopLevel);
+            hud.buyLabel.text = shop.displayName + " Kazma Al\n(" + Price + " para)";
+            hud.buyButton.interactable = money >= Price && board.HasEmptySlot;
+            hud.dropButton.interactable = board.Count > 0 && board.AllIdle;
+        }
+
+        if (state == GameState.Round) hud.statusText.text = "Kazı sürüyor...  (+" + roundEarned + ")";
+        else if (state == GameState.RoundEnd) hud.statusText.text = "Tur bitti!  Kazanç: +" + roundEarned;
+        else hud.statusText.text = "";
+
+        hud.bannerText.text = bannerTimer > 0f ? banner : "";
+        hud.victoryGroup.SetActive(state == GameState.Victory);
+    }
+
+    // ---------- Dünya üzerindeki yazılar (OnGUI): kazma seviyesi / dayanıklılık, para pop-up'ları ----------
 
     void EnsureStyles()
     {
@@ -206,14 +296,6 @@ public class GameManager : MonoBehaviour
             labelStyle.fontStyle = FontStyle.Bold;
             labelStyle.wordWrap = true;
             if (database.uiFont != null) labelStyle.font = database.uiFont;
-        }
-        if (buttonStyle == null)
-        {
-            buttonStyle = new GUIStyle(GUI.skin.button);
-            buttonStyle.fontSize = 38;
-            buttonStyle.fontStyle = FontStyle.Bold;
-            buttonStyle.wordWrap = true;
-            if (database.uiFont != null) { buttonStyle.font = database.uiFont; buttonStyle.fontSize = 22; }
         }
     }
 
@@ -236,169 +318,9 @@ public class GameManager : MonoBehaviour
         float s = Mathf.Min(Screen.width, Screen.height) / 1080f;
         Matrix4x4 oldMatrix = GUI.matrix;
         GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
-        float W = Screen.width / s;
-        float H = Screen.height / s;
-
         DrawPickaxeInfo(s);
         DrawPopups(s);
-
-        DrawTopBar(W);
-
-        if (bannerTimer > 0f)
-            Label(new Rect(40f, H * 0.35f, W - 80f, 160f), banner, 56, TextAnchor.MiddleCenter, Color.yellow);
-
-        if (state == GameState.Prepare)
-        {
-            float tw = 230f, th = 70f, ty = 178f;
-            if (GUI.Button(new Rect(14f, ty, tw, th), "MENÜ", buttonStyle))
-            {
-                SaveData.SetMoney(money);
-                UnityEngine.SceneManagement.SceneManager.LoadScene(SaveData.MenuScene);
-            }
-            if (GUI.Button(new Rect(W - 14f - tw, ty, tw, th), "MAĞAZA", buttonStyle))
-            {
-                SaveData.SetMoney(money);
-                SaveData.ReturnScene = SaveData.MineScene;
-                UnityEngine.SceneManagement.SceneManager.LoadScene(SaveData.ShopScene);
-            }
-        }
-
-        if (state == GameState.Prepare)
-        {
-            float bw = 420f, bh = 120f, y = H - bh - 30f;
-            Label(new Rect(20f, y - 70f, W - 40f, 60f),
-                "Aynı seviyedeki iki kazmayı üst üste sürükle: birleşir!", 30, TextAnchor.MiddleCenter, Color.white);
-
-            GUI.enabled = money >= Price && board.HasEmptySlot;
-            if (GUI.Button(new Rect(W / 2f - bw - 15f, y, bw, bh), database.GetPickaxe(shopLevel).displayName + " Kazma Al\n(" + Price + " para)", buttonStyle)) TryBuy();
-
-            GUI.enabled = board.Count > 0 && board.AllIdle;
-            if (GUI.Button(new Rect(W / 2f + 15f, y, bw, bh), "DROP!", buttonStyle)) TryDrop();
-            GUI.enabled = true;
-        }
-        else if (state == GameState.Round)
-        {
-            Label(new Rect(20f, H - 150f, W - 40f, 100f), "Kazı sürüyor...  (+" + roundEarned + ")", 44, TextAnchor.MiddleCenter, Color.white);
-        }
-        else if (state == GameState.RoundEnd)
-        {
-            Label(new Rect(20f, H - 170f, W - 40f, 120f), "Tur bitti!  Kazanç: +" + roundEarned, 54, TextAnchor.MiddleCenter, Color.yellow);
-        }
-        else if (state == GameState.Victory)
-        {
-            Label(new Rect(40f, H * 0.3f, W - 80f, 240f),
-                "TEBRİKLER!\nTüm " + database.levels.Length + " leveli bitirdin.", 64, TextAnchor.MiddleCenter, Color.yellow);
-            if (GUI.Button(new Rect(W / 2f - 220f, H * 0.6f, 440f, 120f), "Baştan Başla", buttonStyle)) NewGame();
-        }
-
         GUI.matrix = oldMatrix;
-    }
-
-
-    // ---------- Üst panel (tasarıma göre: Para | Bölge/Level + kazma zinciri | Blok & kazma) ----------
-
-    static readonly Color Gold = new Color(0.80f, 0.62f, 0.25f, 1f);
-    static readonly Color GoldDark = new Color(0.45f, 0.32f, 0.10f, 1f);
-    static readonly Color Stone = new Color(0.20f, 0.21f, 0.24f, 1f);
-
-    void Fill(Rect r, Color c)
-    {
-        GUI.color = c;
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-    }
-
-    void Frame(Rect r, Color inner)
-    {
-        Fill(r, GoldDark);
-        Fill(new Rect(r.x + 3f, r.y + 3f, r.width - 6f, r.height - 6f), Gold);
-        Fill(new Rect(r.x + 7f, r.y + 7f, r.width - 14f, r.height - 14f), inner);
-    }
-
-    void DrawSprite(Rect r, Sprite sp, float alpha = 1f)
-    {
-        if (sp == null || sp.texture == null) return;
-        Rect tr = sp.textureRect;
-        Rect uv = new Rect(tr.x / sp.texture.width, tr.y / sp.texture.height, tr.width / sp.texture.width, tr.height / sp.texture.height);
-        float aspect = tr.width / tr.height;
-        Rect fit = r;
-        if (aspect > 1f) { fit.height = r.width / aspect; fit.y = r.y + (r.height - fit.height) / 2f; }
-        else { fit.width = r.height * aspect; fit.x = r.x + (r.width - fit.width) / 2f; }
-        GUI.color = new Color(1f, 1f, 1f, alpha);
-        GUI.DrawTextureWithTexCoords(fit, sp.texture, uv);
-        GUI.color = Color.white;
-    }
-
-    string Money(int v)
-    {
-        return v.ToString("N0", new System.Globalization.CultureInfo("tr-TR"));
-    }
-
-    void DrawTopBar(float W)
-    {
-        LevelData lv = database.levels[Mathf.Clamp(levelIndex, 0, database.levels.Length - 1)];
-        float m = 14f, top = 10f, h = 150f, gap = 8f;
-        float total = W - 2f * m - 2f * gap;
-        float wL = total * 0.27f, wC = total * 0.46f, wR = total - wL - wC;
-        Rect rL = new Rect(m, top, wL, h);
-        Rect rC = new Rect(rL.xMax + gap, top, wC, h);
-        Rect rR = new Rect(rC.xMax + gap, top, wR, h);
-
-        if (Event.current.type == EventType.Repaint)
-        {
-            Fill(new Rect(0f, 0f, W, top + h + 8f), new Color(0.07f, 0.07f, 0.09f, 0.88f));
-            Frame(rL, new Color(0.30f, 0.23f, 0.06f, 1f));
-            Frame(rC, new Color(0.10f, 0.08f, 0.10f, 1f));
-            Frame(rR, new Color(0.10f, 0.20f, 0.42f, 1f));
-        }
-
-        // Sol: para
-        Label(new Rect(rL.x, rL.y + 12f, rL.width, 34f), "KAZANILAN PARA", 24, TextAnchor.MiddleCenter, Gold);
-        Label(new Rect(rL.x + 8f, rL.y + 55f, rL.width - 16f, 70f), Money(money), 40, TextAnchor.MiddleCenter, Color.white);
-
-        // Orta: bölge adı, level sayacı, ilerleme, kazma zinciri
-        Label(new Rect(rC.x, rC.y + 10f, rC.width, 32f), lv.levelName.ToUpper(new System.Globalization.CultureInfo("tr-TR")), 26, TextAnchor.MiddleCenter, Gold);
-        int lvNo = Mathf.Min(levelIndex + 1, database.levels.Length);
-        Label(new Rect(rC.x, rC.y + 40f, rC.width, 40f), lvNo + " / " + database.levels.Length, 34, TextAnchor.MiddleCenter, Color.white);
-
-        float bx = rC.x + 22f, bw = rC.width - 44f;
-        if (Event.current.type == EventType.Repaint)
-        {
-            float prog = (lvNo - 1) / (float)database.levels.Length;
-            if (grid != null && grid.TotalBlocks > 0)
-                prog += (1f - grid.RemainingBlocks / (float)grid.TotalBlocks) / database.levels.Length;
-            Fill(new Rect(bx, rC.y + 82f, bw, 12f), new Color(0.2f, 0.12f, 0.1f, 1f));
-            Fill(new Rect(bx, rC.y + 82f, bw * Mathf.Clamp01(prog), 12f), new Color(0.95f, 0.75f, 0.25f, 1f));
-        }
-
-        int n = database.pickaxes.Length;
-        int best = board != null ? board.HighestLevel : 0;
-        float icon = Mathf.Min(44f, (bw - (n - 1) * 3f) / n);
-        float ix = rC.x + (rC.width - (icon * n + (n - 1) * 3f)) / 2f;
-        for (int i = 0; i < n; i++)
-        {
-            Rect ir = new Rect(ix + i * (icon + 3f), rC.y + 100f, icon, icon);
-            Fill(ir, new Color(0.25f, 0.2f, 0.18f, 1f));
-            PickaxeData pd = database.pickaxes[i];
-            if (Event.current.type == EventType.Repaint)
-                DrawSprite(new Rect(ir.x + 3f, ir.y + 3f, ir.width - 6f, ir.height - 6f), pd.sprite, pd.level <= Mathf.Max(best, shopLevel) ? 1f : 0.3f);
-        }
-
-        // Sağ: bu bölgenin ana bloğu + satılan kazma + derinlik
-        Label(new Rect(rR.x, rR.y + 10f, rR.width, 32f), "MAĞAZA KAZMASI", 22, TextAnchor.MiddleCenter, new Color(0.45f, 0.8f, 1f));
-        PickaxeData shop = database.GetPickaxe(shopLevel);
-        BlockData mainBlock = null;
-        if (lv.spawns != null && lv.spawns.Length > 0) mainBlock = lv.spawns[0].block;
-        if (lv.topRowBlock != null) mainBlock = lv.topRowBlock;
-        if (Event.current.type == EventType.Repaint)
-        {
-            float sz = 58f;
-            if (mainBlock != null) DrawSprite(new Rect(rR.center.x - 38f - sz, rR.y + 48f, sz, sz), mainBlock.sprite);
-            if (shop != null) DrawSprite(new Rect(rR.center.x + 38f, rR.y + 48f, sz, sz), shop.sprite);
-        }
-        Label(new Rect(rR.center.x - 38f, rR.y + 52f, 76f, 50f), "+", 40, TextAnchor.MiddleCenter, Color.white);
-        Label(new Rect(rR.x, rR.y + 112f, rR.width, 30f),
-            "Derinlik " + levelStartDepth + "-" + (levelStartDepth + grid.Rows) + " m", 22, TextAnchor.MiddleCenter, Color.white);
     }
 
     void DrawPickaxeInfo(float s)

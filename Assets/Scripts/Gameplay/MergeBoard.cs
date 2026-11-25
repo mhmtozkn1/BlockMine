@@ -34,7 +34,9 @@ public class MergeBoard : MonoBehaviour
         grid = g;
         cam = c;
 
-        if (db.boardSprite != null)
+        bool hasPanel = transform.Find("Birleştirme Paneli") != null;   // sahnede hazırsa yenisini kurma
+        if (hasPanel) { }
+        else if (db.boardSprite != null)
         {
             GameObject panel = new GameObject("Birleştirme Paneli");
             panel.transform.SetParent(transform, false);

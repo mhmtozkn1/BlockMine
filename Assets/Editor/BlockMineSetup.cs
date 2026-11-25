@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// Menü: BlockMine > Kurulumu Çalıştır
@@ -243,6 +244,8 @@ public static class BlockMineSetup
         AssetDatabase.Refresh();
 
         if (File.Exists(MineScenePath)) BuildMenuScenes(db, MineScenePath);
+        UiBuild.font = db.uiFont;
+        BuildMineObjects(db);
 
         BuildPreview(db);
 
@@ -340,7 +343,6 @@ public static class BlockMineSetup
                 }
             }
 
-            if (i == 0) AddBoardPreview(lvObj.transform, db, white);
 
             if (db.torchSprite != null && i >= Torch.FirstLevelIndex)
             {
@@ -451,16 +453,208 @@ public static class BlockMineSetup
     static void MakeScreenScene(string path, GameDatabase db, bool menu)
     {
         var sc = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        UiBuild.font = db.uiFont;
         Camera cam = Camera.main;
         if (cam != null)
         {
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = menu ? new Color(0.10f, 0.08f, 0.14f) : new Color(0.12f, 0.10f, 0.08f);
         }
-        GameObject go = new GameObject(menu ? "Ana Menü" : "Mağaza");
-        if (menu) go.AddComponent<MenuScreen>().database = db;
-        else go.AddComponent<ShopScreen>().database = db;
+        UiBuild.EnsureEventSystem();
+        if (menu) BuildMenuUi(db); else BuildShopUi(db);
         EditorSceneManager.SaveScene(sc, path);
+    }
+
+    static void BuildMenuUi(GameDatabase db)
+    {
+        Vector2 z = Vector2.zero, o = Vector2.one;
+        Canvas canvas = UiBuild.MakeCanvas("Canvas");
+        MenuScreen screen = canvas.gameObject.AddComponent<MenuScreen>();
+        screen.database = db;
+
+        UiBuild.Txt(canvas.transform, "Başlık", "BLOCKMINE", 96, TextAnchor.MiddleCenter, UiBuild.Gold,
+                    UiBuild.V(0f, 0.74f), UiBuild.V(1f, 0.88f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+        UiBuild.Txt(canvas.transform, "Alt başlık", "Birleştir - Kaz - Zengin Ol", 22, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0.69f), UiBuild.V(1f, 0.74f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+
+        RectTransform list = UiBuild.Rect(canvas.transform, "Düğmeler", UiBuild.V(0f, 0.15f), UiBuild.V(1f, 0.66f), z, z);
+        VerticalLayoutGroup vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
+        vl.spacing = 30f;
+        vl.childAlignment = TextAnchor.UpperCenter;
+        vl.childControlWidth = false; vl.childControlHeight = false;
+        vl.childForceExpandWidth = false; vl.childForceExpandHeight = false;
+
+        Color btn = new Color(0.25f, 0.38f, 0.55f, 1f);
+        Text lbl;
+        screen.continueButton = MenuButton(list, "Oyna", "OYNA", 40, btn, out lbl); screen.continueLabel = lbl;
+        screen.newGameButton = MenuButton(list, "Yeni Oyun", "YENİ OYUN", 40, btn, out lbl);
+        screen.shopButton = MenuButton(list, "Mağaza", "MAĞAZA", 40, btn, out lbl);
+        screen.quitButton = MenuButton(list, "Çıkış", "ÇIKIŞ", 40, btn, out lbl);
+
+        screen.moneyText = UiBuild.Txt(canvas.transform, "Para", "Para: 0", 20, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0f), UiBuild.V(1f, 0.08f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+    }
+
+    static Button MenuButton(Transform parent, string name, string label, int size, Color col, out Text labelText)
+    {
+        Button b = UiBuild.Btn(parent, name, label, size, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, col, out labelText);
+        LayoutElement le = b.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = 560f;
+        le.preferredHeight = 120f;
+        return b;
+    }
+
+    static void BuildShopUi(GameDatabase db)
+    {
+        Canvas canvas = UiBuild.MakeCanvas("Canvas");
+        ShopScreen screen = canvas.gameObject.AddComponent<ShopScreen>();
+        screen.database = db;
+
+        UiBuild.Txt(canvas.transform, "Başlık", "MAĞAZA / YÜKSELTME", 38, TextAnchor.MiddleCenter, UiBuild.Gold,
+                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -150f), UiBuild.V(-20f, -50f));
+        RectTransform moneyBox = UiBuild.Frame(canvas.transform, "Para kutusu", UiBuild.V(0.5f, 1f), UiBuild.V(0.5f, 1f),
+                    UiBuild.V(-260f, -250f), UiBuild.V(260f, -165f), new Color(0.30f, 0.23f, 0.06f, 1f));
+        screen.moneyText = UiBuild.Txt(moneyBox, "Para", "0", 30, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0f), UiBuild.V(1f, 1f), Vector2.zero, Vector2.zero);
+
+        screen.rows = new ShopScreen.Row[Upgrades.Count];
+        for (int i = 0; i < Upgrades.Count; i++)
+        {
+            float top = 290f + i * 210f;
+            RectTransform c = UiBuild.Frame(canvas.transform, "Yükseltme " + (i + 1), UiBuild.V(0f, 1f), UiBuild.V(1f, 1f),
+                    UiBuild.V(40f, -(top + 190f)), UiBuild.V(-40f, -top), new Color(0.10f, 0.08f, 0.10f, 1f));
+            ShopScreen.Row row = new ShopScreen.Row();
+            row.nameText = UiBuild.Txt(c, "Ad", "", 24, TextAnchor.MiddleLeft, UiBuild.Gold,
+                    UiBuild.V(0.04f, 0.58f), UiBuild.V(0.62f, 0.94f), Vector2.zero, Vector2.zero);
+            row.levelText = UiBuild.Txt(c, "Seviye", "", 17, TextAnchor.MiddleLeft, Color.white,
+                    UiBuild.V(0.04f, 0.32f), UiBuild.V(0.62f, 0.58f), Vector2.zero, Vector2.zero);
+            row.effectText = UiBuild.Txt(c, "Etki", "", 17, TextAnchor.MiddleLeft, new Color(0.5f, 0.85f, 1f),
+                    UiBuild.V(0.04f, 0.06f), UiBuild.V(0.62f, 0.32f), Vector2.zero, Vector2.zero);
+            Text bl;
+            row.buy = UiBuild.Btn(c, "Yükselt", "YÜKSELT", 20, UiBuild.V(0.66f, 0.15f), UiBuild.V(0.97f, 0.85f),
+                    Vector2.zero, Vector2.zero, new Color(0.25f, 0.5f, 0.3f, 1f), out bl);
+            row.buyLabel = bl;
+            screen.rows[i] = row;
+        }
+
+        Text back;
+        screen.backButton = UiBuild.Btn(canvas.transform, "Geri", "GERİ", 30, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f),
+                    UiBuild.V(-220f, 40f), UiBuild.V(220f, 150f), new Color(0.25f, 0.38f, 0.55f, 1f), out back);
+    }
+
+    // ---------------- Maden sahnesi: Grid, MergeBoard ve HUD (Canvas) gerçek nesneler olarak ----------------
+
+    static void BuildMineObjects(GameDatabase db)
+    {
+        GameManager gm = Object.FindFirstObjectByType<GameManager>();
+        if (gm == null) return;
+
+        // Eski kopyaları temizle (kurulum tekrar çalışınca çoğalmasın)
+        foreach (string n in new[] { "Grid", "MergeBoard", "HUD" })
+        {
+            GameObject old = GameObject.Find(n);
+            while (old != null) { Object.DestroyImmediate(old); old = GameObject.Find(n); }
+        }
+
+        GameObject gridGo = new GameObject("Grid");
+        GridManager grid = gridGo.AddComponent<GridManager>();
+
+        GameObject boardGo = new GameObject("MergeBoard");
+        MergeBoard board = boardGo.AddComponent<MergeBoard>();
+        if (db.boardSprite != null)
+        {
+            GameObject panel = new GameObject("Birleştirme Paneli");
+            panel.transform.SetParent(boardGo.transform, false);
+            panel.transform.position = new Vector3(MergeBoard.PanelCenter.x, MergeBoard.PanelCenter.y, 0f);
+            panel.transform.localScale = Vector3.one * (db.boardSprite.rect.width / MergeBoard.PanelPixels / db.boardSprite.bounds.size.x);
+            SpriteRenderer psr = panel.AddComponent<SpriteRenderer>();
+            psr.sprite = db.boardSprite;
+            psr.sortingOrder = -8;
+        }
+
+        gm.grid = grid;
+        gm.board = board;
+        gm.hud = BuildHud(db);
+        EditorUtility.SetDirty(gm);
+
+        UiBuild.EnsureEventSystem();
+        var scene = EditorSceneManager.GetActiveScene();
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!string.IsNullOrEmpty(scene.path)) EditorSceneManager.SaveScene(scene);
+    }
+
+    static HudView BuildHud(GameDatabase db)
+    {
+        UiBuild.font = db.uiFont;
+        Vector2 z = Vector2.zero, o = Vector2.one;
+        Canvas canvas = UiBuild.MakeCanvas("HUD");
+        HudView hud = canvas.gameObject.AddComponent<HudView>();
+        Color gold = UiBuild.Gold;
+
+        // Üst çubuk: 3 panel
+        RectTransform bar = UiBuild.Rect(canvas.transform, "Üst Çubuk", UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(14f, -160f), UiBuild.V(-14f, -10f));
+
+        RectTransform left = UiBuild.Frame(bar, "Para Paneli", UiBuild.V(0f, 0f), UiBuild.V(0.27f, 1f), z, z, new Color(0.30f, 0.23f, 0.06f, 1f));
+        UiBuild.Txt(left, "Başlık", "KAZANILAN PARA", 17, TextAnchor.MiddleCenter, gold, UiBuild.V(0f, 0.6f), UiBuild.V(1f, 1f), z, z);
+        hud.moneyText = UiBuild.Txt(left, "Para", "0", 24, TextAnchor.MiddleCenter, Color.white, UiBuild.V(0f, 0f), UiBuild.V(1f, 0.6f), z, z);
+
+        RectTransform mid = UiBuild.Frame(bar, "Level Paneli", UiBuild.V(0.275f, 0f), UiBuild.V(0.725f, 1f), z, z, new Color(0.10f, 0.08f, 0.10f, 1f));
+        hud.levelNameText = UiBuild.Txt(mid, "Bölge", "", 20, TextAnchor.MiddleCenter, gold, UiBuild.V(0f, 0.70f), UiBuild.V(1f, 1f), z, z);
+        hud.levelCountText = UiBuild.Txt(mid, "Level", "1 / 8", 28, TextAnchor.MiddleCenter, Color.white, UiBuild.V(0f, 0.44f), UiBuild.V(1f, 0.72f), z, z);
+        Image barBg = UiBuild.Img(mid, "İlerleme Zemini", UiBuild.V(0.05f, 0.36f), UiBuild.V(0.95f, 0.44f), z, z, new Color(0.2f, 0.12f, 0.1f, 1f));
+        Image fill = UiBuild.Img(barBg.transform, "İlerleme", z, o, z, z, new Color(0.95f, 0.75f, 0.25f, 1f));
+        hud.progressFill = fill.rectTransform;
+        int n = Mathf.Max(1, db.pickaxes.Length);
+        hud.pickaxeIcons = new Image[n];
+        for (int i = 0; i < n; i++)
+        {
+            float x0 = 0.03f + i * (0.94f / n);
+            Image slot = UiBuild.Img(mid, "Kazma Slotu " + (i + 1), UiBuild.V(x0, 0.03f), UiBuild.V(x0 + 0.94f / n - 0.008f, 0.33f), z, z, new Color(0.25f, 0.2f, 0.18f, 1f));
+            Image icon = UiBuild.Img(slot.transform, "Kazma", z, o, new Vector2(3f, 3f), new Vector2(-3f, -3f), Color.white);
+            icon.preserveAspect = true;
+            hud.pickaxeIcons[i] = icon;
+        }
+
+        RectTransform right = UiBuild.Frame(bar, "Mağaza Paneli", UiBuild.V(0.73f, 0f), UiBuild.V(1f, 1f), z, z, new Color(0.10f, 0.20f, 0.42f, 1f));
+        UiBuild.Txt(right, "Başlık", "MAĞAZA KAZMASI", 15, TextAnchor.MiddleCenter, new Color(0.45f, 0.8f, 1f), UiBuild.V(0f, 0.7f), UiBuild.V(1f, 1f), z, z);
+        hud.shopBlockIcon = UiBuild.Img(right, "Blok", UiBuild.V(0.08f, 0.28f), UiBuild.V(0.40f, 0.72f), z, z, Color.white);
+        hud.shopBlockIcon.preserveAspect = true;
+        UiBuild.Txt(right, "Artı", "+", 30, TextAnchor.MiddleCenter, Color.white, UiBuild.V(0.40f, 0.28f), UiBuild.V(0.60f, 0.72f), z, z);
+        hud.shopPickaxeIcon = UiBuild.Img(right, "Kazma", UiBuild.V(0.60f, 0.28f), UiBuild.V(0.92f, 0.72f), z, z, Color.white);
+        hud.shopPickaxeIcon.preserveAspect = true;
+        hud.depthText = UiBuild.Txt(right, "Derinlik", "", 14, TextAnchor.MiddleCenter, Color.white, UiBuild.V(0f, 0f), UiBuild.V(1f, 0.28f), z, z);
+
+        // Hazırlık aşaması grubu
+        RectTransform prep = UiBuild.Full(canvas.transform, "Hazırlık Grubu");
+        Color blue = new Color(0.25f, 0.38f, 0.55f, 1f);
+        Text t;
+        hud.menuButton = UiBuild.Btn(prep, "Menü", "MENÜ", 22, UiBuild.V(0f, 1f), UiBuild.V(0f, 1f), UiBuild.V(14f, -245f), UiBuild.V(234f, -175f), blue, out t);
+        hud.shopButton = UiBuild.Btn(prep, "Mağaza", "MAĞAZA", 22, UiBuild.V(1f, 1f), UiBuild.V(1f, 1f), UiBuild.V(-234f, -245f), UiBuild.V(-14f, -175f), blue, out t);
+        hud.hintText = UiBuild.Txt(prep, "İpucu", "Aynı seviyedeki iki kazmayı üst üste sürükle: birleşir!", 17, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0f), UiBuild.V(1f, 0f), UiBuild.V(20f, 170f), UiBuild.V(-20f, 230f));
+        hud.buyButton = UiBuild.Btn(prep, "Kazma Al", "Kazma Al", 22, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f), UiBuild.V(-435f, 40f), UiBuild.V(-15f, 150f), blue, out t);
+        hud.buyLabel = t;
+        hud.dropButton = UiBuild.Btn(prep, "DROP", "DROP!", 30, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f), UiBuild.V(15f, 40f), UiBuild.V(435f, 150f), blue, out t);
+        hud.prepareGroup = prep.gameObject;
+
+        // Durum / duyuru yazıları
+        hud.statusText = UiBuild.Txt(canvas.transform, "Durum", "", 26, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0f), UiBuild.V(1f, 0f), UiBuild.V(20f, 50f), UiBuild.V(-20f, 150f));
+        hud.bannerText = UiBuild.Txt(canvas.transform, "Duyuru", "", 30, TextAnchor.MiddleCenter, Color.yellow,
+                    UiBuild.V(0f, 0.55f), UiBuild.V(1f, 0.7f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+
+        // Oyun sonu
+        RectTransform vic = UiBuild.Full(canvas.transform, "Oyun Sonu");
+        Image dim = vic.gameObject.AddComponent<Image>();
+        dim.color = new Color(0f, 0f, 0f, 0.65f);
+        UiBuild.Txt(vic, "Tebrikler", "TEBRİKLER!\nTüm leveli bitirdin.", 40, TextAnchor.MiddleCenter, Color.yellow,
+                    UiBuild.V(0f, 0.5f), UiBuild.V(1f, 0.72f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+        hud.restartButton = UiBuild.Btn(vic, "Baştan Başla", "BAŞTAN BAŞLA", 26, UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
+                    UiBuild.V(-250f, -150f), UiBuild.V(250f, -30f), blue, out t);
+        hud.victoryGroup = vic.gameObject;
+        vic.gameObject.SetActive(false);
+
+        return hud;
     }
 
     // ---------------- Efekt prefab'ları (Assets/Prefabs/VFX) ----------------
