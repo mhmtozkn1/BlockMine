@@ -7,6 +7,8 @@ using UnityEngine;
 public class LevelPreview : MonoBehaviour
 {
     public string title;
+    [Tooltip("İşaretliyse Play'e basınca bu nesne silinir (ör. efekt örnekleri). Level'lar silinmez.")]
+    public bool removeAtPlay;
 
 #if UNITY_EDITOR
     void OnDrawGizmos()

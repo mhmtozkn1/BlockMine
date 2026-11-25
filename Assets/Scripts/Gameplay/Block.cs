@@ -3,9 +3,12 @@ using UnityEngine;
 /// <summary>Izgaradaki tek bir blok. Hasar alır, canı bitince kırılır.</summary>
 public class Block : MonoBehaviour
 {
-    public BlockData Data { get; private set; }
-    public int Col { get; private set; }
-    public int Row { get; private set; }
+    [SerializeField] BlockData data;
+    [SerializeField] int col, row;
+
+    public BlockData Data { get { return data; } }
+    public int Col { get { return col; } }
+    public int Row { get { return row; } }
 
     GridManager grid;
     SpriteRenderer sr;
@@ -14,17 +17,40 @@ public class Block : MonoBehaviour
     float baseScale = 1f;
     bool broken;
 
-    public void Init(GridManager g, BlockData d, int col, int row)
+    /// <summary>Çalışma anında kodla oluşturulan blok.</summary>
+    public void Init(GridManager g, BlockData d, int c, int r)
+    {
+        data = d;
+        col = c;
+        row = r;
+        Adopt(g);
+    }
+
+    /// <summary>Editörde Scene'e gerçek blok yerleştirir (görsel + veri; oyun başlayınca Adopt çağrılır).</summary>
+    public void EditorSetup(BlockData d, int c, int r)
+    {
+        data = d;
+        col = c;
+        row = r;
+        EnsureRenderer();
+        ApplySprite(d.sprite != null ? d.sprite : SpriteUtil.White);
+    }
+
+    void EnsureRenderer()
+    {
+        if (sr == null) sr = GetComponent<SpriteRenderer>();
+        if (sr == null) sr = gameObject.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 0;
+    }
+
+    /// <summary>Oyun başlarken bloğu ızgaraya bağlar ve canını doldurur (Scene'deki hazır bloklar için de).</summary>
+    public void Adopt(GridManager g)
     {
         grid = g;
-        Data = d;
-        Col = col;
-        Row = row;
-        health = d.maxHealth;
-
-        sr = gameObject.AddComponent<SpriteRenderer>();
-        sr.sortingOrder = 0;
-        ApplySprite(d.sprite != null ? d.sprite : SpriteUtil.White);
+        EnsureRenderer();
+        health = data.maxHealth;
+        punch = 0f;
+        broken = false;
         UpdateVisual();
     }
 
@@ -51,7 +77,6 @@ public class Block : MonoBehaviour
     // Yüksekliği daha fazlaysa (ör. çimen uçları) fazlalık yukarı taşar.
     void ApplySprite(Sprite s)
     {
-        if (sr.sprite == s) return;
         sr.sprite = s;
         Vector2 size = s.bounds.size;
         baseScale = 1f / size.x;

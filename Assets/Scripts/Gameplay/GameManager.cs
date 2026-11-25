@@ -48,10 +48,10 @@ public class GameManager : MonoBehaviour
         cam = Camera.main;
         if (cam == null) cam = FindFirstObjectByType<Camera>();
 
-        // Editörde dizilmiş level önizlemesini sil; oyun kendi level'ını kurar.
+        // Editörde duran efekt örneklerini Play'de gizle (level'lar Scene'de kalır ve oynanır).
         foreach (LevelPreview p in FindObjectsByType<LevelPreview>(FindObjectsSortMode.None))
         {
-            if (p != null) Destroy(p.gameObject);
+            if (p != null && p.removeAtPlay) Destroy(p.gameObject);
         }
     }
 
@@ -99,7 +99,7 @@ public class GameManager : MonoBehaviour
         LevelData lv = database.levels[index];
         grid.Build(lv, index);
         if (backdrop != null) Destroy(backdrop);
-        backdrop = LevelBackdrop.Create(null, lv, Vector3.zero);
+        backdrop = grid.ActiveRoot == null ? LevelBackdrop.Create(null, lv, Vector3.zero) : null;   // Scene'deki level'ın kendi arka planı varsa o kullanılır
 
         // Her bölge kendi ilk kazmasını satar (Tahta -> Demir -> Elmas).
         int newShop = Mathf.Max(1, lv.shopPickaxeLevel);

@@ -300,11 +300,11 @@ public static class BlockMineSetup
         }
 
         Sprite white = WhiteSprite();
-        GameObject root = new GameObject("Level Önizleme (Play'e basınca gizlenir)");
+        GameObject root = new GameObject("Level'lar (Play'de sırası gelen level oynanır)");
         root.AddComponent<LevelPreview>();
 
         GameObject firstLevel = null;
-        AddVfxSamples(root.transform, db);
+        AddVfxSamples(db);
         float y = 0f;
         int depth = 0;
         for (int i = 0; i < db.levels.Length; i++)
@@ -318,6 +318,9 @@ public static class BlockMineSetup
             lvObj.transform.SetParent(root.transform, false);
             lvObj.transform.position = new Vector3(0f, y, 0f);
             PickaxeData shop = db.GetPickaxe(lv.shopPickaxeLevel);
+            LevelRoot lr = lvObj.AddComponent<LevelRoot>();
+            lr.index = i;
+            lr.rows = rows;
             LevelPreview lp = lvObj.AddComponent<LevelPreview>();
             lp.title = "LEVEL " + (i + 1) + " - " + lv.levelName +
                        "\nDerinlik: " + depth + " - " + (depth + rows) + " m" +
@@ -347,15 +350,12 @@ public static class BlockMineSetup
                 for (int c = 0; c < GridManager.Columns; c++)
                 {
                     BlockData d = layout[c, r];
-                    if (d == null || d.sprite == null) continue;
+                    if (d == null) continue;
                     GameObject go = new GameObject(d.displayName);
                     go.transform.SetParent(lvObj.transform, false);
                     go.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize,
                                                         y - (r + 0.5f) * GridManager.CellSize, 0f);
-                    go.transform.localScale = Vector3.one * (1f / d.sprite.bounds.size.x);
-                    SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-                    sr.sprite = d.sprite;
-                    sr.sortingOrder = 0;
+                    go.AddComponent<Block>().EditorSetup(d, c, r);   // gerçek blok: oyun bunu oynar
                 }
             }
 
@@ -365,8 +365,8 @@ public static class BlockMineSetup
                 for (int r = 2; r < rows; r += 4)
                 {
                     float ty = y - (r + 0.5f) * GridManager.CellSize;
-                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(-GridManager.TorchX, ty, 0f), false, false);
-                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(GridManager.TorchX, ty, 0f), true, false);
+                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(-GridManager.TorchX, ty, 0f), false, true);
+                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(GridManager.TorchX, ty, 0f), true, true);
                 }
             }
 
@@ -741,10 +741,10 @@ public static class BlockMineSetup
         return prefab;
     }
 
-    static void AddVfxSamples(Transform parent, GameDatabase db)
+    static void AddVfxSamples(GameDatabase db)
     {
         GameObject root = new GameObject("VFX Örnekleri (seçip Scene'de oynat)");
-        root.transform.SetParent(parent, false);
+        root.AddComponent<LevelPreview>().removeAtPlay = true;   // Play'de gizlenir
         GameObject[] list = { db.hitVfx, db.breakVfx, db.chainVfx, db.mergeVfx };
         Color[] cols = { new Color(0.9f, 0.9f, 0.9f), new Color(0.6f, 0.45f, 0.3f), new Color(0.9f, 0.15f, 0.2f), new Color(1f, 0.9f, 0.4f) };
         for (int i = 0; i < list.Length; i++)

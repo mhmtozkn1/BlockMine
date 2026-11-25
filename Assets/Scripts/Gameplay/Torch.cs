@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>Duvara asılı meşale: sprite + titreyen turuncu ışık halesi.</summary>
 public class Torch : MonoBehaviour
 {
-    SpriteRenderer glow;
-    float seed;
+    [SerializeField] SpriteRenderer glow;
+    [SerializeField] float seed;
     static Sprite glowSprite;
 
     public const int FirstLevelIndex = 2;   // 3. level'dan (2. bölge) itibaren

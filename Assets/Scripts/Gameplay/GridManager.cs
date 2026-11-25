@@ -12,6 +12,8 @@ public class GridManager : MonoBehaviour
     Block[,] blocks;
     readonly System.Collections.Generic.List<GameObject> torches = new System.Collections.Generic.List<GameObject>();
     public Sprite torchSprite;
+    /// <summary>Scene'de hazır dizilmiş level kullanılıyorsa onun kökü (yoksa null).</summary>
+    public Transform ActiveRoot { get; private set; }
     public GameObject hitVfx, breakVfx, chainVfx;
     int rows;
     int remaining;
@@ -27,6 +29,17 @@ public class GridManager : MonoBehaviour
     public void Build(LevelData level, int levelIndex = 0)
     {
         Clear();
+
+        // Scene'de bu level için hazır dizilmiş bir "Level N" nesnesi varsa onu oyna.
+        LevelRoot[] roots = FindObjectsByType<LevelRoot>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        LevelRoot chosen = null;
+        foreach (LevelRoot r in roots) if (r.index == levelIndex) chosen = r;
+        if (chosen != null)
+        {
+            BuildFromScene(chosen, roots);
+            return;
+        }
+
         BlockData[,] layout = LevelBuilder.Generate(level, levelIndex);
         rows = layout.GetLength(1);
         blocks = new Block[Columns, rows];
@@ -52,8 +65,28 @@ public class GridManager : MonoBehaviour
         }
     }
 
+    void BuildFromScene(LevelRoot root, LevelRoot[] all)
+    {
+        foreach (LevelRoot r in all) r.gameObject.SetActive(r == root);   // sırası gelen level dışındakiler gizlenir
+        root.transform.position = Vector3.zero;                            // oyun koordinatı: ilk satırın üstü y = 0
+        ActiveRoot = root.transform;
+
+        rows = Mathf.Max(1, root.rows);
+        blocks = new Block[Columns, rows];
+        remaining = 0;
+        foreach (Block b in root.GetComponentsInChildren<Block>(true))
+        {
+            if (b.Col < 0 || b.Col >= Columns || b.Row < 0 || b.Row >= rows) continue;
+            b.Adopt(this);
+            blocks[b.Col, b.Row] = b;
+            remaining++;
+        }
+        TotalBlocks = remaining;
+    }
+
     void Clear()
     {
+        ActiveRoot = null;
         foreach (GameObject tg in torches) if (tg != null) Destroy(tg);
         torches.Clear();
         if (blocks == null) return;
