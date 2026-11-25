@@ -61,6 +61,9 @@ public class GameManager : MonoBehaviour
 
         grid = new GameObject("Grid").AddComponent<GridManager>();
         grid.torchSprite = database.torchSprite;
+        grid.hitVfx = database.hitVfx;
+        grid.breakVfx = database.breakVfx;
+        grid.chainVfx = database.chainVfx;
         board = new GameObject("MergeBoard").AddComponent<MergeBoard>();
         board.Init(database, grid, cam);
         grid.BlockDestroyed += OnBlockDestroyed;
@@ -69,7 +72,7 @@ public class GameManager : MonoBehaviour
 
     void NewGame()
     {
-        money = database.startMoney;
+        money = SaveData.GetMoney(database.startMoney);   // para sahneler arası ve oyun kapanınca korunur
         purchases = 0;
         shopLevel = 1;
         levelIndex = 0;
@@ -93,9 +96,10 @@ public class GameManager : MonoBehaviour
 
     void OnBlockDestroyed(Block b)
     {
-        money += b.Data.reward;
-        roundEarned += b.Data.reward;
-        popups.Add(new Popup { pos = b.transform.position, text = "+" + b.Data.reward, age = 0f });
+        int gain = Mathf.RoundToInt(b.Data.reward * Upgrades.RewardMult);
+        money += gain;
+        roundEarned += gain;
+        popups.Add(new Popup { pos = b.transform.position, text = "+" + gain, age = 0f });
     }
 
     void TryBuy()
@@ -106,6 +110,7 @@ public class GameManager : MonoBehaviour
         money -= price;
         purchases++;
         board.SpawnPickaxe(shopLevel);
+        SaveData.SetMoney(money);
     }
 
     void TryDrop()
@@ -115,6 +120,9 @@ public class GameManager : MonoBehaviour
         board.DropAll(grid);
         state = GameState.Round;
     }
+
+    void OnApplicationPause(bool paused) { if (paused) SaveData.SetMoney(money); }
+    void OnApplicationQuit() { SaveData.SetMoney(money); }
 
     void Update()
     {
@@ -148,6 +156,7 @@ public class GameManager : MonoBehaviour
     void FinishRound()
     {
         board.ReturnAll();   // kazmalar tamir edilip yerine döner
+        SaveData.SetMoney(money);
 
         if (grid.IsCleared)
         {
@@ -233,6 +242,22 @@ public class GameManager : MonoBehaviour
 
         if (bannerTimer > 0f)
             Label(new Rect(40f, H * 0.35f, W - 80f, 160f), banner, 56, TextAnchor.MiddleCenter, Color.yellow);
+
+        if (state == GameState.Prepare)
+        {
+            float tw = 230f, th = 70f, ty = 178f;
+            if (GUI.Button(new Rect(14f, ty, tw, th), "MENÜ", buttonStyle))
+            {
+                SaveData.SetMoney(money);
+                UnityEngine.SceneManagement.SceneManager.LoadScene(SaveData.MenuScene);
+            }
+            if (GUI.Button(new Rect(W - 14f - tw, ty, tw, th), "MAĞAZA", buttonStyle))
+            {
+                SaveData.SetMoney(money);
+                SaveData.ReturnScene = SaveData.MineScene;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(SaveData.ShopScene);
+            }
+        }
 
         if (state == GameState.Prepare)
         {

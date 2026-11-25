@@ -43,6 +43,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 034ae365a6f1f19488869dba49b2fed2, type: 2}
   uiFont: {fileID: 12800000, guid: 46a50e6bf7d284345a274b0b0a509ba2, type: 3}
   boardSprite: {fileID: 21300000, guid: 706cd6aea1325c547bd83cf9fa51f980, type: 3}
+  hitVfx: {fileID: 203425716464047941, guid: 4e9955b7015412e4e96c984a48f37034, type: 3}
+  breakVfx: {fileID: 2708044987213509737, guid: c2b072130819eba47b1448de76d97658, type: 3}
+  chainVfx: {fileID: 7297472733510237828, guid: b54f1c240c4700141b5eff4e6c336bc8, type: 3}
+  mergeVfx: {fileID: 4481811769469168980, guid: 4bf3e3e82526de648a9b1372af02f727, type: 3}
   torchSprite: {fileID: 21300000, guid: 393225ed2b4d71644968d9832764a33b, type: 3}
   startMoney: 30
   baseToolCost: 20

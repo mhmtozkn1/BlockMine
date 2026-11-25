@@ -9,6 +9,8 @@ public class GameDatabase : ScriptableObject
     public LevelData[] levels;
     public Font uiFont;          // Arayüz fontu (Assets/Fonts/PressStart2P.ttf)
     public Sprite boardSprite;   // Birleştirme paneli (Assets/Sprites/UI/MergeBoard.png)
+    [Header("Efektler (Assets/Prefabs/VFX)")]
+    public GameObject hitVfx, breakVfx, chainVfx, mergeVfx;
     public Sprite torchSprite;   // Mesale.png (3. level'dan itibaren duvarlarda)
 
     [Header("Ekonomi")]

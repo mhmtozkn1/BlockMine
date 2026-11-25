@@ -96,6 +96,7 @@ public static class BlockMineSetup
                 asset.chainDamage = d.chainDmg;
             }
             asset.sprite = sp;
+            asset.vfxColor = d.spot ?? d.baseCol;
             asset.lightDamageSprite = FindSprite(Suffixed(d.aliases, "hafif", "hafifkirik", "catlak1", "2"));
             asset.heavyDamageSprite = FindSprite(Suffixed(d.aliases, "kirik", "tamkirik", "catlak2", "3"));
             EditorUtility.SetDirty(asset);
@@ -206,6 +207,7 @@ public static class BlockMineSetup
         db.levels = levelList.ToArray();
         db.torchSprite = FindSprite("mesale", "torch");
         db.boardSprite = FindSprite("mergeboard", "birlestirme");
+        BuildVfxPrefabs(db);
         db.uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/PressStart2P.ttf");
         EditorUtility.SetDirty(db);
         AssetDatabase.SaveAssets();
@@ -236,6 +238,9 @@ public static class BlockMineSetup
         if (!string.IsNullOrEmpty(scene.path)) EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
+
+        string minePath = scene.path;
+        if (!string.IsNullOrEmpty(minePath)) BuildMenuScenes(db, minePath);
 
         BuildPreview(db);
 
@@ -284,6 +289,7 @@ public static class BlockMineSetup
         root.AddComponent<LevelPreview>();
 
         GameObject firstLevel = null;
+        AddVfxSamples(root.transform, db);
         float y = 0f;
         int depth = 0;
         for (int i = 0; i < db.levels.Length; i++)
@@ -404,6 +410,129 @@ public static class BlockMineSetup
         tex.SetPixels(px);
         tex.Apply();
         return SavePng(tex, path, 4);   // 4x4 piksel, 4 PPU = tam 1 birimlik kare
+    }
+
+    // ---------------- Ana Menü ve Mağaza sahneleri ----------------
+
+    static void BuildMenuScenes(GameDatabase db, string minePath)
+    {
+        string dir = Path.GetDirectoryName(minePath).Replace('\\', '/');
+        string menuPath = dir + "/AnaMenu.unity";
+        string shopPath = dir + "/Magaza.unity";
+
+        MakeScreenScene(menuPath, db, true);
+        MakeScreenScene(shopPath, db, false);
+
+        // Build Settings: Ana Menü, Maden, Mağaza
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(menuPath, true),
+            new EditorBuildSettingsScene(minePath, true),
+            new EditorBuildSettingsScene(shopPath, true),
+        };
+
+        // Maden sahnesine geri dön (önizleme orada kurulacak)
+        EditorSceneManager.OpenScene(minePath, OpenSceneMode.Single);
+    }
+
+    static void MakeScreenScene(string path, GameDatabase db, bool menu)
+    {
+        var sc = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = menu ? new Color(0.10f, 0.08f, 0.14f) : new Color(0.12f, 0.10f, 0.08f);
+        }
+        GameObject go = new GameObject(menu ? "Ana Menü" : "Mağaza");
+        if (menu) go.AddComponent<MenuScreen>().database = db;
+        else go.AddComponent<ShopScreen>().database = db;
+        EditorSceneManager.SaveScene(sc, path);
+    }
+
+    // ---------------- Efekt prefab'ları (Assets/Prefabs/VFX) ----------------
+
+    static void BuildVfxPrefabs(GameDatabase db)
+    {
+        EnsureFolder("Assets/Prefabs");
+        EnsureFolder("Assets/Prefabs/VFX");
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Prefabs/VFX/ParticleMat.mat");
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Sprites/Default"));
+            AssetDatabase.CreateAsset(mat, "Assets/Prefabs/VFX/ParticleMat.mat");
+        }
+        //                           ad            adet  hız          ömür  boyut         yerçekimi
+        db.hitVfx   = MakeVfx("Vfx_Vurus",   mat, 4,   1.5f, 3.0f,  0.25f, 0.05f, 0.09f, 1.5f, 0.1f);
+        db.breakVfx = MakeVfx("Vfx_Kirilma", mat, 16,  2.0f, 4.5f,  0.55f, 0.08f, 0.17f, 2.0f, 0.3f);
+        db.chainVfx = MakeVfx("Vfx_Zincir",  mat, 40,  3.0f, 7.0f,  0.60f, 0.10f, 0.22f, 0.0f, 0.2f);
+        db.mergeVfx = MakeVfx("Vfx_Birlesme", mat, 24, 1.5f, 4.0f,  0.50f, 0.07f, 0.15f, -0.5f, 0.2f);
+        EditorUtility.SetDirty(db);
+        AssetDatabase.SaveAssets();
+    }
+
+    static GameObject MakeVfx(string name, Material mat, int count, float spMin, float spMax, float life,
+                              float szMin, float szMax, float gravity, float radius)
+    {
+        string path = "Assets/Prefabs/VFX/" + name + ".prefab";
+        GameObject go = new GameObject(name);
+        ParticleSystem ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = ps.main;
+        main.duration = 1f;
+        main.loop = false;
+        main.playOnAwake = false;
+        main.startLifetime = life;
+        main.startSpeed = new ParticleSystem.MinMaxCurve(spMin, spMax);
+        main.startSize = new ParticleSystem.MinMaxCurve(szMin, szMax);
+        main.gravityModifier = gravity;
+        main.startColor = Color.white;
+        main.maxParticles = 100;
+
+        ParticleSystem.EmissionModule em = ps.emission;
+        em.rateOverTime = 0f;
+        em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+
+        ParticleSystem.ShapeModule shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = radius;
+
+        ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+        col.enabled = true;
+        Gradient g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                  new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+
+        ParticleSystem.SizeOverLifetimeModule sz = ps.sizeOverLifetime;
+        sz.enabled = true;
+        sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+
+        ParticleSystemRenderer r = go.GetComponent<ParticleSystemRenderer>();
+        r.sharedMaterial = mat;
+        r.sortingOrder = 20;
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        return prefab;
+    }
+
+    static void AddVfxSamples(Transform parent, GameDatabase db)
+    {
+        GameObject root = new GameObject("VFX Örnekleri (seçip Scene'de oynat)");
+        root.transform.SetParent(parent, false);
+        GameObject[] list = { db.hitVfx, db.breakVfx, db.chainVfx, db.mergeVfx };
+        Color[] cols = { new Color(0.9f, 0.9f, 0.9f), new Color(0.6f, 0.45f, 0.3f), new Color(0.9f, 0.15f, 0.2f), new Color(1f, 0.9f, 0.4f) };
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (list[i] == null) continue;
+            GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(list[i], root.transform);
+            inst.name = list[i].name;
+            inst.transform.position = new Vector3(-6f, 3.5f - i * 1.6f, 0f);
+            ParticleSystem.MainModule m = inst.GetComponent<ParticleSystem>().main;
+            m.startColor = cols[i];
+        }
     }
 
     // ---------------- Yardımcılar ----------------

@@ -9,6 +9,8 @@ public class BlockData : ScriptableObject
     [Min(1f)] public float maxHealth = 10f;
     [Min(0)] public int reward = 1;
 
+    public Color vfxColor = Color.white;   // kırılma/vuruş parçacık rengi
+
     [Header("Hasar görselleri (boşsa blok sadece kararır)")]
     public Sprite lightDamageSprite;   // hafif kırık (can ~%66 altı)
     public Sprite heavyDamageSprite;   // çok kırık (can ~%33 altı)

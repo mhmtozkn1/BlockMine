@@ -16,6 +16,7 @@ MonoBehaviour:
   sprite: {fileID: 21300000, guid: 7a35be77787abb34e82642e6e2ceb1fd, type: 3}
   maxHealth: 800
   reward: 450
+  vfxColor: {r: 0.8784314, g: 0.1254902, b: 0.22745098, a: 1}
   lightDamageSprite: {fileID: 21300000, guid: 4aea60fe4e5c70f408ae489ab7040ba3, type: 3}
   heavyDamageSprite: {fileID: 21300000, guid: 276aa59b7b0d1bf46ad17433a53d957a, type: 3}
   chainRadius: 1

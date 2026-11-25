@@ -43,6 +43,7 @@ public class Block : MonoBehaviour
         health -= amount;
         punch = 1f;
         UpdateVisual();
+        if (health > 0f) Vfx.Play(grid.hitVfx, transform.position + Vector3.up * 0.35f, Data.vfxColor);
         if (health <= 0f) Break();
     }
 
@@ -77,6 +78,7 @@ public class Block : MonoBehaviour
     {
         broken = true;
         SpawnDebris();
+        Vfx.Play(grid.breakVfx, transform.position, Data.vfxColor);
         grid.OnBlockBroken(this);   // para + zincirleme reaksiyon burada
         Destroy(gameObject);
     }

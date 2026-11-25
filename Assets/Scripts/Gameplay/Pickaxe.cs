@@ -102,8 +102,8 @@ public class Pickaxe : MonoBehaviour
         hitTimer -= dt;
         if (hitTimer <= 0f)
         {
-            hitTimer = data.hitInterval;
-            float dmg = data.damage * board.SynergyMultiplier(this);
+            hitTimer = data.hitInterval * Upgrades.HitIntervalMult;
+            float dmg = data.damage * Upgrades.DamageMult * board.SynergyMultiplier(this);
             top.TakeDamage(dmg);
             swing = 1f;
             hitsLeft--;

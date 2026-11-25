@@ -12,6 +12,7 @@ public class GridManager : MonoBehaviour
     Block[,] blocks;
     readonly System.Collections.Generic.List<GameObject> torches = new System.Collections.Generic.List<GameObject>();
     public Sprite torchSprite;
+    public GameObject hitVfx, breakVfx, chainVfx;
     int rows;
     int remaining;
 
@@ -103,6 +104,7 @@ public class GridManager : MonoBehaviour
         int rad = b.Data.chainRadius;
         if (rad > 0 && b.Data.chainDamage > 0f)
         {
+            Vfx.Play(chainVfx, b.transform.position, b.Data.vfxColor);
             for (int dc = -rad; dc <= rad; dc++)
             {
                 for (int dr = -rad; dr <= rad; dr++)
