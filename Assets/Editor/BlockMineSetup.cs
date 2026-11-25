@@ -91,7 +91,7 @@ public static class BlockMineSetup
 
             bool isNew;
             BlockData asset = LoadOrCreate<BlockData>(DataDir + "/Blocks/" + d.file + ".asset", out isNew);
-            if (isNew)
+            // Her kurulumda tüm alanlar yeniden yazılır (eski/varsayılan kalmış asset'ler düzelsin)
             {
                 asset.displayName = d.display;
                 asset.maxHealth = d.hp;
@@ -149,7 +149,6 @@ public static class BlockMineSetup
 
             bool isNew;
             PickaxeData asset = LoadOrCreate<PickaxeData>(DataDir + "/Pickaxes/Pickaxe" + lv + ".asset", out isNew);
-            if (isNew)
             {
                 asset.damage = damage[lv - 1];
                 asset.durability = durability[lv - 1];
@@ -166,10 +165,12 @@ public static class BlockMineSetup
             pickList.Add(asset);
         }
 
+        AssetDatabase.SaveAssets();
+
         // ---------------- Level'lar (8 adet, 3 derinlik bölgesi) ----------------
         LevelDef[] lvDefs =
         {
-            new LevelDef { name = "Yüzey Madeni 1", rows = 10, bg = C(0x6FB3F2), spawns = new[]{ ("Toprak",1f,0.6f), ("Tas",0f,0.4f) } },
+            new LevelDef { name = "Yüzey Madeni 1", rows = 10, bg = C(0x7EBDE9), spawns = new[]{ ("Toprak",1f,0.6f), ("Tas",0f,0.4f) } },
             new LevelDef { name = "Yüzey Madeni 2", rows = 10, bg = C(0x7C8FB5), spawns = new[]{ ("Toprak",0.5f,0f), ("Tas",1f,1f), ("Komur",0f,0.35f) } },
             new LevelDef { name = "Kömür Damarları (geçiş)", rows = 12, bg = C(0x6A6E85), spawns = new[]{ ("Tas",0.6f,0.2f), ("Komur",1f,1f), ("Demir",0f,0.5f) } },
             new LevelDef { name = "Demir Madeni", rows = 12, bg = C(0x54506A), spawns = new[]{ ("Tas",0.3f,0f), ("Komur",0.3f,0f), ("Demir",1f,1f), ("Gumus",0f,0.4f) } },
@@ -198,6 +199,14 @@ public static class BlockMineSetup
                 asset.spawns = entries.ToArray();
             }
             asset.shopPickaxeLevel = shopLevels[i];
+            // Arka plan görseli: Assets/Sprites/Backgrounds/Level1_Arkaplan.png, Level2_Arkaplan.png ...
+            asset.backgroundSprite = FindSprite("level" + (i + 1) + "arkaplan", "level" + (i + 1) + "background");
+            if (i == 0)
+            {
+                asset.backgroundSurface = 0.341f;   // görselde çimen/yüzey çizgisi (262 / 768 px)
+                asset.backgroundWidth = 22f;
+                asset.undergroundColor = C(0x211B1E);
+            }
             asset.topRowBlock = (i == 0) ? blockMap["CimenliToprak"] : null;   // sadece Level 1'in en üst satırı çimenli
             EditorUtility.SetDirty(asset);
             levelList.Add(asset);
@@ -257,13 +266,13 @@ public static class BlockMineSetup
         EditorUtility.DisplayDialog("BlockMine", msg, "Tamam");
     }
 
-    [MenuItem("BlockMine/Değerleri Sıfırla (Assets/Data silinir)")]
+    [MenuItem("BlockMine/Değerleri Sıfırla")]
     public static void ResetData()
     {
         if (!EditorUtility.DisplayDialog("BlockMine",
-                "Assets/Data içindeki tüm blok, kazma ve level ayarları silinip varsayılanlarla yeniden oluşturulacak. Devam edilsin mi?",
+                "Tüm blok, kazma ve level ayarları varsayılan değerlerle yeniden yazılacak. Devam edilsin mi?",
                 "Evet", "İptal")) return;
-        AssetDatabase.DeleteAsset(DataDir);
+        // Klasörü silmek yerine tüm değerleri yeniden yazıyoruz (kurulum artık her alanı baştan doldurur).
         RunSetup();
     }
 
@@ -315,7 +324,13 @@ public static class BlockMineSetup
                        "\nMağaza: " + (shop != null ? shop.displayName : "-") + " kazma";
             if (i == 0) firstLevel = lvObj;
 
-            // Arka plan şeridi
+            // Arka plan: görsel varsa görsel, yoksa düz renk şeridi
+            if (lv.backgroundSprite != null)
+            {
+                LevelBackdrop.Create(lvObj.transform, lv, lvObj.transform.position);
+            }
+            else
+            {
             GameObject bg = new GameObject("Arka plan");
             bg.transform.SetParent(lvObj.transform, false);
             bg.transform.position = new Vector3(0f, y - rows / 2f, 0f);
@@ -324,6 +339,7 @@ public static class BlockMineSetup
             bsr.sprite = white;
             bsr.color = lv.background;
             bsr.sortingOrder = -10;
+            }
 
             // Bloklar
             for (int r = 0; r < rows; r++)

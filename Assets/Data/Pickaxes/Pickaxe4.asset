@@ -16,8 +16,8 @@ MonoBehaviour:
   level: 4
   sprite: {fileID: 21300000, guid: c9b81d32a344c9244ae0e99bec7c8455, type: 3}
   tint: {r: 0.8156863, g: 0.8156863, b: 0.84705883, a: 1}
-  damage: 5
-  hitInterval: 0.4
-  durability: 10
+  damage: 52
+  hitInterval: 0.34
+  durability: 16
   fallSpeed: 9
-  buyCost: 20
+  buyCost: 100

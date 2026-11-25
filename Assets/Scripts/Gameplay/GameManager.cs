@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     public HudView hud;
 
     Camera cam;
+    GameObject backdrop;
 
     GameState state;
     int money, levelIndex, purchases, roundEarned, levelStartDepth;
@@ -97,6 +98,8 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < index; i++) levelStartDepth += database.levels[i].rows;
         LevelData lv = database.levels[index];
         grid.Build(lv, index);
+        if (backdrop != null) Destroy(backdrop);
+        backdrop = LevelBackdrop.Create(null, lv, Vector3.zero);
 
         // Her bölge kendi ilk kazmasını satar (Tahta -> Demir -> Elmas).
         int newShop = Mathf.Max(1, lv.shopPickaxeLevel);

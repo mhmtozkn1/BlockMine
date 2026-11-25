@@ -15,7 +15,7 @@ MonoBehaviour:
   levelName: "Y\xFCzey Madeni 1"
   rows: 10
   shopPickaxeLevel: 1
-  background: {r: 0.43529412, g: 0.7019608, b: 0.9490196, a: 1}
+  background: {r: 0.49411765, g: 0.7411765, b: 0.9137255, a: 1}
   topRowBlock: {fileID: 11400000, guid: 7c9548f40c7a0474f91e92927eab0dc1, type: 2}
   seed: 0
   spawns:
@@ -25,3 +25,7 @@ MonoBehaviour:
   - block: {fileID: 11400000, guid: 4441a3168d1a8aa4e82384623b0c1288, type: 2}
     weightTop: 0
     weightBottom: 0.4
+  backgroundSprite: {fileID: 21300000, guid: bda4f9d3af0237b4aae29e5829e969af, type: 3}
+  backgroundWidth: 22
+  backgroundSurface: 0.341
+  undergroundColor: {r: 0.12941177, g: 0.105882354, b: 0.11764706, a: 1}

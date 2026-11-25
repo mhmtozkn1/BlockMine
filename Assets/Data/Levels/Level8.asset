@@ -25,3 +25,7 @@ MonoBehaviour:
   - block: {fileID: 11400000, guid: 7bdb0e8dd33b7a7409ebc105281264af, type: 2}
     weightTop: 0.3
     weightBottom: 1
+  backgroundSprite: {fileID: 0}
+  backgroundWidth: 22
+  backgroundSurface: -1
+  undergroundColor: {r: 0.13, g: 0.11, b: 0.12, a: 1}

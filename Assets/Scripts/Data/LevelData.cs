@@ -16,6 +16,15 @@ public class LevelData : ScriptableObject
     public int seed = 0;
     public SpawnEntry[] spawns;
 
+    [Header("Arka plan görseli (boşsa sadece arka plan rengi)")]
+    public Sprite backgroundSprite;
+    [Tooltip("Görselin dünyadaki genişliği (birim)")]
+    public float backgroundWidth = 22f;
+    [Tooltip("Görselde yer yüzeyinin yüksekliği (0 = üst kenar, 1 = alt kenar). -1 = görseli level'ın ortasına koy.")]
+    public float backgroundSurface = -1f;
+    [Tooltip("Görselin altında kalan alanın rengi (yalnızca yüzeyli görsellerde)")]
+    public Color undergroundColor = new Color(0.13f, 0.11f, 0.12f, 1f);
+
     [Serializable]
     public class SpawnEntry
     {

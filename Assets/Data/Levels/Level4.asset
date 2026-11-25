@@ -31,3 +31,7 @@ MonoBehaviour:
   - block: {fileID: 11400000, guid: db568d980c22bd049b536e2d58ed6354, type: 2}
     weightTop: 0
     weightBottom: 0.4
+  backgroundSprite: {fileID: 0}
+  backgroundWidth: 22
+  backgroundSurface: -1
+  undergroundColor: {r: 0.13, g: 0.11, b: 0.12, a: 1}
