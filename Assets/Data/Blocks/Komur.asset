@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Komur
   m_EditorClassIdentifier: Assembly-CSharp::BlockData
   displayName: "K\xF6m\xFCr"
-  sprite: {fileID: 21300000, guid: 2aa9bcaa1f28b2b429c952fc666f0680, type: 3}
+  sprite: {fileID: 21300000, guid: 841678830ac741847afb9188b1fdc764, type: 3}
   maxHealth: 50
   reward: 12
-  lightDamageSprite: {fileID: 0}
-  heavyDamageSprite: {fileID: 0}
+  lightDamageSprite: {fileID: 21300000, guid: 0341704b4da5fec4c85752b64bd4b777, type: 3}
+  heavyDamageSprite: {fileID: 21300000, guid: e3f11b86bfe5f06439e08cf5c0412eab, type: 3}
   chainRadius: 0
   chainDamage: 0

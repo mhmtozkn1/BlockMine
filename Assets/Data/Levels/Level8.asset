@@ -17,6 +17,7 @@ MonoBehaviour:
   shopPickaxeLevel: 7
   background: {r: 0.11764706, g: 0.07058824, b: 0.1882353, a: 1}
   topRowBlock: {fileID: 0}
+  seed: 0
   spawns:
   - block: {fileID: 11400000, guid: 91b40bd696296fd4ea34e4205ae0e80a, type: 2}
     weightTop: 1

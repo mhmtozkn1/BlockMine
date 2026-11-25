@@ -12,6 +12,8 @@ public class LevelData : ScriptableObject
     public Color background = new Color(0.43f, 0.7f, 0.95f);
     [Tooltip("Doluysa level'ın en üst satırı tamamen bu bloktan oluşur (ör. Level 1'de çimenli toprak)")]
     public BlockData topRowBlock;
+    [Tooltip("0 = level sırasına göre otomatik. Aynı sayı her zaman aynı blok dizilimini verir.")]
+    public int seed = 0;
     public SpawnEntry[] spawns;
 
     [Serializable]

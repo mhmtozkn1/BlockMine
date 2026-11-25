@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Gumus
   m_EditorClassIdentifier: Assembly-CSharp::BlockData
   displayName: "G\xFCm\xFC\u015F"
-  sprite: {fileID: 21300000, guid: d01ce3906b5b88948a72bd815bd91f34, type: 3}
+  sprite: {fileID: 21300000, guid: a791831e544085b42849ed7e3bf478f7, type: 3}
   maxHealth: 160
   reward: 55
-  lightDamageSprite: {fileID: 0}
-  heavyDamageSprite: {fileID: 0}
+  lightDamageSprite: {fileID: 21300000, guid: e29274a65143bc6408e6e90f37aa84b8, type: 3}
+  heavyDamageSprite: {fileID: 21300000, guid: 82f7f22ce1787d8489c9f6609965f12b, type: 3}
   chainRadius: 0
   chainDamage: 0

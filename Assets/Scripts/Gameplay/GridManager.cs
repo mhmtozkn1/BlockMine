@@ -9,36 +9,51 @@ public class GridManager : MonoBehaviour
     public event System.Action<Block> BlockDestroyed;
 
     Block[,] blocks;
+    readonly System.Collections.Generic.List<GameObject> torches = new System.Collections.Generic.List<GameObject>();
+    public Sprite torchSprite;
     int rows;
     int remaining;
 
     public int Rows { get { return rows; } }
+    public int TotalBlocks { get; private set; }
+    public int RemainingBlocks { get { return remaining; } }
     public bool IsCleared { get { return remaining <= 0; } }
 
     public float ColumnX(int c) { return (c - (Columns - 1) / 2f) * CellSize; }
     public float RowY(int r) { return -(r + 0.5f) * CellSize; }
 
-    public void Build(LevelData level)
+    public void Build(LevelData level, int levelIndex = 0)
     {
         Clear();
-        rows = Mathf.Max(1, level.rows);
+        BlockData[,] layout = LevelBuilder.Generate(level, levelIndex);
+        rows = layout.GetLength(1);
         blocks = new Block[Columns, rows];
         remaining = 0;
 
         for (int r = 0; r < rows; r++)
         {
-            float t = rows > 1 ? r / (float)(rows - 1) : 0f;
             for (int c = 0; c < Columns; c++)
             {
-                BlockData d = (r == 0 && level.topRowBlock != null) ? level.topRowBlock : PickBlock(level, t);
-                if (d == null) continue;
-                CreateBlock(d, c, r);
+                if (layout[c, r] != null) CreateBlock(layout[c, r], c, r);
+            }
+        }
+
+        TotalBlocks = remaining;
+
+        if (torchSprite != null && levelIndex >= Torch.FirstLevelIndex)
+        {
+            for (int r = 2; r < rows; r += 4)
+            {
+                torches.Add(Torch.Create(transform, torchSprite, new Vector3(ColumnX(0) - 0.9f, RowY(r), 0f), false));
+                torches.Add(Torch.Create(transform, torchSprite, new Vector3(ColumnX(Columns - 1) + 0.9f, RowY(r), 0f), true));
             }
         }
     }
 
     void Clear()
     {
+        foreach (GameObject tg in torches) if (tg != null) Destroy(tg);
+        torches.Clear();
         if (blocks == null) return;
         foreach (Block b in blocks)
         {
@@ -46,33 +61,6 @@ public class GridManager : MonoBehaviour
         }
         blocks = null;
         remaining = 0;
-    }
-
-    BlockData PickBlock(LevelData level, float t)
-    {
-        if (level.spawns == null) return null;
-
-        float total = 0f;
-        foreach (LevelData.SpawnEntry e in level.spawns)
-        {
-            if (e.block == null) continue;
-            float w = Mathf.Lerp(e.weightTop, e.weightBottom, t);
-            if (w > 0f) total += w;
-        }
-        if (total <= 0f) return null;
-
-        float pick = Random.value * total;
-        BlockData last = null;
-        foreach (LevelData.SpawnEntry e in level.spawns)
-        {
-            if (e.block == null) continue;
-            float w = Mathf.Lerp(e.weightTop, e.weightBottom, t);
-            if (w <= 0f) continue;
-            last = e.block;
-            pick -= w;
-            if (pick <= 0f) return e.block;
-        }
-        return last;
     }
 
     void CreateBlock(BlockData d, int c, int r)

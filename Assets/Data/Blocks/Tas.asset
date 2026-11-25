@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Tas
   m_EditorClassIdentifier: Assembly-CSharp::BlockData
   displayName: "Ta\u015F"
-  sprite: {fileID: 21300000, guid: 76e4111ac7c3f6945a5da928d4d81108, type: 3}
+  sprite: {fileID: 21300000, guid: 9fe89d40d77a7394db753a10236f09e1, type: 3}
   maxHealth: 25
   reward: 5
-  lightDamageSprite: {fileID: 0}
-  heavyDamageSprite: {fileID: 0}
+  lightDamageSprite: {fileID: 21300000, guid: 004f787e349d6c846bcf3cf2dd6171b3, type: 3}
+  heavyDamageSprite: {fileID: 21300000, guid: 0278cfb332fb9d8429eeb0853b6c4689, type: 3}
   chainRadius: 0
   chainDamage: 0

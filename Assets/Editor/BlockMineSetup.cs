@@ -204,6 +204,7 @@ public static class BlockMineSetup
         db.blocks = blockList.ToArray();
         db.pickaxes = pickList.ToArray();
         db.levels = levelList.ToArray();
+        db.torchSprite = FindSprite("mesale", "torch");
         EditorUtility.SetDirty(db);
         AssetDatabase.SaveAssets();
 
@@ -234,10 +235,12 @@ public static class BlockMineSetup
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
+        BuildPreview(db);
+
         string msg = "BlockMine kurulumu tamam.\n\n" +
                      "Blok görselleri: " + realBlockSprites + "/9 gerçek, kalanı geçici.\n" +
                      "Kazma görselleri: " + realPickSprites + "/9 gerçek, kalanı geçici.\n\n" +
-                     "Şimdi Play'e basabilirsiniz.";
+                     "Level'lar Scene penceresine dizildi (Play'e basmadan görünür).\nŞimdi Play'e basabilirsiniz.";
         Debug.Log(msg);
         EditorUtility.DisplayDialog("BlockMine", msg, "Tamam");
     }
@@ -250,6 +253,159 @@ public static class BlockMineSetup
                 "Evet", "İptal")) return;
         AssetDatabase.DeleteAsset(DataDir);
         RunSetup();
+    }
+
+    // ---------------- Level önizlemesi (Play'e basmadan Scene'de görünür) ----------------
+
+    [MenuItem("BlockMine/Level'ları Sahneye Diz (Önizleme)")]
+    public static void BuildPreviewMenu()
+    {
+        GameDatabase db = AssetDatabase.LoadAssetAtPath<GameDatabase>(DataDir + "/GameDatabase.asset");
+        if (db == null || db.levels == null || db.levels.Length == 0)
+        {
+            EditorUtility.DisplayDialog("BlockMine", "Önce BlockMine > Kurulumu Çalıştır'ı çalıştırın.", "Tamam");
+            return;
+        }
+        EnsureFolder(PlaceholderDir);
+        BuildPreview(db);
+    }
+
+    static void BuildPreview(GameDatabase db)
+    {
+        foreach (LevelPreview old in Object.FindObjectsByType<LevelPreview>(FindObjectsSortMode.None))
+        {
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+        }
+
+        Sprite white = WhiteSprite();
+        GameObject root = new GameObject("Level Önizleme (Play'e basınca gizlenir)");
+        root.AddComponent<LevelPreview>();
+
+        GameObject firstLevel = null;
+        float y = 0f;
+        int depth = 0;
+        for (int i = 0; i < db.levels.Length; i++)
+        {
+            LevelData lv = db.levels[i];
+            if (lv == null) continue;
+            BlockData[,] layout = LevelBuilder.Generate(lv, i);
+            int rows = layout.GetLength(1);
+
+            GameObject lvObj = new GameObject("Level " + (i + 1) + " - " + lv.levelName);
+            lvObj.transform.SetParent(root.transform, false);
+            lvObj.transform.position = new Vector3(0f, y, 0f);
+            PickaxeData shop = db.GetPickaxe(lv.shopPickaxeLevel);
+            LevelPreview lp = lvObj.AddComponent<LevelPreview>();
+            lp.title = "LEVEL " + (i + 1) + " - " + lv.levelName +
+                       "\nDerinlik: " + depth + " - " + (depth + rows) + " m" +
+                       "\nMağaza: " + (shop != null ? shop.displayName : "-") + " kazma";
+            if (i == 0) firstLevel = lvObj;
+
+            // Arka plan şeridi
+            GameObject bg = new GameObject("Arka plan");
+            bg.transform.SetParent(lvObj.transform, false);
+            bg.transform.position = new Vector3(0f, y - rows / 2f, 0f);
+            bg.transform.localScale = new Vector3(GridManager.Columns + 2f, rows, 1f);
+            SpriteRenderer bsr = bg.AddComponent<SpriteRenderer>();
+            bsr.sprite = white;
+            bsr.color = lv.background;
+            bsr.sortingOrder = -10;
+
+            // Bloklar
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < GridManager.Columns; c++)
+                {
+                    BlockData d = layout[c, r];
+                    if (d == null || d.sprite == null) continue;
+                    GameObject go = new GameObject(d.displayName);
+                    go.transform.SetParent(lvObj.transform, false);
+                    go.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize,
+                                                        y - (r + 0.5f) * GridManager.CellSize, 0f);
+                    go.transform.localScale = Vector3.one * (1f / d.sprite.bounds.size.x);
+                    SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = d.sprite;
+                    sr.sortingOrder = 0;
+                }
+            }
+
+            if (i == 0) AddBoardPreview(lvObj.transform, db, white);
+
+            if (db.torchSprite != null && i >= Torch.FirstLevelIndex)
+            {
+                for (int r = 2; r < rows; r += 4)
+                {
+                    float ty = y - (r + 0.5f) * GridManager.CellSize;
+                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(-2.9f, ty, 0f), false, false);
+                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(2.9f, ty, 0f), true, false);
+                }
+            }
+
+            y -= rows;
+            depth += rows;
+        }
+
+        var scene = EditorSceneManager.GetActiveScene();
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!string.IsNullOrEmpty(scene.path)) EditorSceneManager.SaveScene(scene);
+
+        if (firstLevel != null)
+        {
+            Selection.activeGameObject = firstLevel;
+            if (SceneView.lastActiveSceneView != null) SceneView.lastActiveSceneView.FrameSelected();
+        }
+    }
+
+    static void AddBoardPreview(Transform parent, GameDatabase db, Sprite white)
+    {
+        GameObject board = new GameObject("Kazma ızgarası (başlangıç)");
+        board.transform.SetParent(parent, false);
+
+        for (int r = 0; r < MergeBoard.Rows; r++)
+        {
+            for (int c = 0; c < GridManager.Columns; c++)
+            {
+                GameObject slot = new GameObject("Slot");
+                slot.transform.SetParent(board.transform, false);
+                slot.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize, MergeBoard.RowY[r], 0f);
+                slot.transform.localScale = Vector3.one * 0.95f;
+                SpriteRenderer sr = slot.AddComponent<SpriteRenderer>();
+                sr.sprite = white;
+                sr.color = new Color(1f, 1f, 1f, 0.2f);
+                sr.sortingOrder = -5;
+            }
+        }
+
+        PickaxeData p1 = db.GetPickaxe(1);
+        if (p1 == null || p1.sprite == null) return;
+        foreach (int idx in new[] { 1, 3 })   // oyun başında verilen 2 kazma
+        {
+            int c = idx % GridManager.Columns;
+            int r = idx / GridManager.Columns;
+            GameObject go = new GameObject("Başlangıç kazması");
+            go.transform.SetParent(board.transform, false);
+            go.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize, MergeBoard.RowY[r], 0f);
+            Vector2 size = p1.sprite.bounds.size;
+            go.transform.localScale = Vector3.one * (0.9f / Mathf.Max(size.x, size.y));
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = p1.sprite;
+            sr.color = p1.tint;
+            sr.sortingOrder = 10;
+        }
+    }
+
+    static Sprite WhiteSprite()
+    {
+        string path = PlaceholderDir + "/White.png";
+        Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (existing != null) return existing;
+
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+        Color[] px = new Color[16];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.white;
+        tex.SetPixels(px);
+        tex.Apply();
+        return SavePng(tex, path, 4);   // 4x4 piksel, 4 PPU = tam 1 birimlik kare
     }
 
     // ---------------- Yardımcılar ----------------
@@ -356,7 +512,7 @@ public static class BlockMineSetup
 
     // ---------------- Geçici (placeholder) görseller ----------------
 
-    static Sprite SavePng(Texture2D tex, string path)
+    static Sprite SavePng(Texture2D tex, string path, int ppu = 64)
     {
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Object.DestroyImmediate(tex);
@@ -366,7 +522,7 @@ public static class BlockMineSetup
         {
             imp.textureType = TextureImporterType.Sprite;
             imp.spriteImportMode = SpriteImportMode.Single;
-            imp.spritePixelsPerUnit = 64;
+            imp.spritePixelsPerUnit = ppu;
             imp.filterMode = FilterMode.Point;
             imp.alphaIsTransparency = true;
             imp.SaveAndReimport();

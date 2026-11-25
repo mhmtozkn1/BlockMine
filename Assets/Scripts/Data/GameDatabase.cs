@@ -7,6 +7,7 @@ public class GameDatabase : ScriptableObject
     public BlockData[] blocks;
     public PickaxeData[] pickaxes;
     public LevelData[] levels;
+    public Sprite torchSprite;   // Mesale.png (3. level'dan itibaren duvarlarda)
 
     [Header("Ekonomi")]
     public int startMoney = 30;

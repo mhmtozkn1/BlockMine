@@ -9,7 +9,12 @@ public class MergeBoard : MonoBehaviour
 {
     public const int Rows = 2;
     public const int SlotCount = GridManager.Columns * Rows;
-    static readonly float[] RowY = { 2.9f, 1.8f };
+    public int HighestLevel
+    {
+        get { int m = 0; foreach (Pickaxe p in Slots) if (p != null && p.Level > m) m = p.Level; return m; }
+    }
+
+    public static readonly float[] RowY = { 2.9f, 1.8f };
 
     public readonly Pickaxe[] Slots = new Pickaxe[SlotCount];
     public bool InputEnabled = true;

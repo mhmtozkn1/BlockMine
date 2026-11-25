@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Demir
   m_EditorClassIdentifier: Assembly-CSharp::BlockData
   displayName: Demir
-  sprite: {fileID: 21300000, guid: 7706786315b9f3e40958bdc469fead5d, type: 3}
+  sprite: {fileID: 21300000, guid: 6f8078a5e0e39964b96d1dbafc024b83, type: 3}
   maxHealth: 100
   reward: 30
-  lightDamageSprite: {fileID: 0}
-  heavyDamageSprite: {fileID: 0}
+  lightDamageSprite: {fileID: 21300000, guid: 18cc87e169b449e4c8ebbdf0c0c9d198, type: 3}
+  heavyDamageSprite: {fileID: 21300000, guid: 4b55af5bf9b486844ae01b6cad6a4569, type: 3}
   chainRadius: 0
   chainDamage: 0
