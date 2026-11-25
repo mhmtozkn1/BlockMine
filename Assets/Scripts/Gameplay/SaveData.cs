@@ -21,6 +21,15 @@ public static class SaveData
         PlayerPrefs.Save();
     }
 
+    /// <summary>Kaldığın level (0 tabanlı). Oyun kapanınca buradan devam edilir.</summary>
+    public static int GetLevel() { return PlayerPrefs.GetInt("level", 0); }
+
+    public static void SetLevel(int index)
+    {
+        PlayerPrefs.SetInt("level", Mathf.Max(0, index));
+        PlayerPrefs.Save();
+    }
+
     public static int GetUpgrade(int id) { return PlayerPrefs.GetInt("up" + id, 0); }
 
     public static void SetUpgrade(int id, int level)

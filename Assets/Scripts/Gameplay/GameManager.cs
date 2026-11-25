@@ -75,9 +75,9 @@ public class GameManager : MonoBehaviour
         money = SaveData.GetMoney(database.startMoney);   // para sahneler arası ve oyun kapanınca korunur
         purchases = 0;
         shopLevel = 1;
-        levelIndex = 0;
+        levelIndex = Mathf.Clamp(SaveData.GetLevel(), 0, database.levels.Length - 1);   // kaldığın level'dan devam
         board.Clear();
-        LoadLevel(0);
+        LoadLevel(levelIndex);
         state = GameState.Prepare;
     }
 
@@ -164,9 +164,11 @@ public class GameManager : MonoBehaviour
             if (levelIndex >= database.levels.Length)
             {
                 state = GameState.Victory;
+                SaveData.SetLevel(0);   // oyun bitti, bir sonraki açılış baştan
                 return;
             }
             LoadLevel(levelIndex);
+            SaveData.SetLevel(levelIndex);
             banner = "Level tamamlandı! Daha derine iniyoruz...";
             bannerTimer = 2.5f;
         }
