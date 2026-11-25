@@ -184,7 +184,7 @@ public static class BlockMineSetup
         {
             bool isNew;
             LevelData asset = LoadOrCreate<LevelData>(DataDir + "/Levels/Level" + (i + 1) + ".asset", out isNew);
-            if (isNew)
+            // Level verisi her kurulumda yenilenir (eski/boş level asset'leri düzelsin). Level ayarını elle değiştirmek istersen LevelData.seed ve rows dışında kurulum sonrası yap.
             {
                 asset.levelName = lvDefs[i].name;
                 asset.rows = lvDefs[i].rows;

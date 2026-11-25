@@ -1,11 +1,11 @@
 using UnityEngine;
 
-/// <summary>6 sütunlu blok ızgarasını kurar ve yönetir. Row 0 en üst satırdır, aşağı doğru artar.</summary>
+/// <summary>5 sütunlu blok ızgarasını kurar ve yönetir. Row 0 en üst satırdır, aşağı doğru artar.</summary>
 public class GridManager : MonoBehaviour
 {
-    public const int Columns = 6;
+    public const int Columns = 5;
     public const float CellSize = 1f;
-    public const float TorchX = 3.25f;   // meşalelerin duvardaki yatay konumu (±)
+    public const float TorchX = 3.0f;   // meşalelerin duvardaki yatay konumu (±)
 
     public event System.Action<Block> BlockDestroyed;
 

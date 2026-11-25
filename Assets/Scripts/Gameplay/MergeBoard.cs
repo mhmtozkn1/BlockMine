@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Üstteki 6x2'lik kazma ızgarası: kazma satın alma, sürükle-bırak ve birleştirme (merge).
-/// Slot indeksi = satır * 6 + sütun. Sütun, kazmanın kazacağı blok sütunudur.
+/// Üstteki 5x2'lik kazma ızgarası: kazma satın alma, sürükle-bırak ve birleştirme (merge).
+/// Slot indeksi = satır * 5 + sütun. Sütun, kazmanın kazacağı blok sütunudur.
 /// </summary>
 public class MergeBoard : MonoBehaviour
 {
@@ -14,10 +14,10 @@ public class MergeBoard : MonoBehaviour
         get { int m = 0; foreach (Pickaxe p in Slots) if (p != null && p.Level > m) m = p.Level; return m; }
     }
 
-    // Tasarımdaki panel: slotlar 208 px aralıklı, satırlar 220 px aralıklı (1 birim = 208 px)
-    public static readonly float[] RowY = { 2.9f, 2.9f - 220f / 208f };
-    public const float PanelPixels = 208f;
-    public static readonly Vector2 PanelCenter = new Vector2(-10f / 208f, (2.9f + (2.9f - 220f / 208f)) / 2f + 30f / 208f);
+    // Tasarımdaki panel: slotlar 198 px aralıklı, satırlar 216 px aralıklı (1 birim = 198 px)
+    public const float PanelPixels = 198f;
+    public static readonly float[] RowY = { 2.9f, 2.9f - 216f / 198f };
+    public static readonly Vector2 PanelCenter = new Vector2(-1.25f / 198f, (2.9f + (2.9f - 216f / 198f)) / 2f + 30f / 198f);
 
     public readonly Pickaxe[] Slots = new Pickaxe[SlotCount];
     public bool InputEnabled = true;

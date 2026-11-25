@@ -12,10 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd252ce58b6938d4abd2bfdba8f7c062, type: 3}
   m_Name: Level7
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  levelName: Level
-  rows: 10
-  shopPickaxeLevel: 1
-  background: {r: 0.43, g: 0.7, b: 0.95, a: 1}
+  levelName: "Kristal Derinli\u011Fi 1"
+  rows: 12
+  shopPickaxeLevel: 7
+  background: {r: 0.16862746, g: 0.13333334, b: 0.2509804, a: 1}
   topRowBlock: {fileID: 0}
   seed: 0
-  spawns: []
+  spawns:
+  - block: {fileID: 11400000, guid: a676b190c4e8240499f4ca7a5abf1488, type: 2}
+    weightTop: 0.4
+    weightBottom: 0.1
+  - block: {fileID: 11400000, guid: 91b40bd696296fd4ea34e4205ae0e80a, type: 2}
+    weightTop: 1
+    weightBottom: 1
+  - block: {fileID: 11400000, guid: 7bdb0e8dd33b7a7409ebc105281264af, type: 2}
+    weightTop: 0
+    weightBottom: 0.2
