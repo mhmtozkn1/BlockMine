@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Üstteki 5x2'lik kazma ızgarası: kazma satın alma, sürükle-bırak ve birleştirme (merge).
-/// Slot indeksi = satır * 5 + sütun. Sütun, kazmanın kazacağı blok sütunudur.
+/// Üstteki 6x2'lik kazma ızgarası: kazma satın alma, sürükle-bırak ve birleştirme (merge).
+/// Slot indeksi = satır * 6 + sütun. Sütun, kazmanın kazacağı blok sütunudur.
 /// </summary>
 public class MergeBoard : MonoBehaviour
 {
@@ -14,7 +14,10 @@ public class MergeBoard : MonoBehaviour
         get { int m = 0; foreach (Pickaxe p in Slots) if (p != null && p.Level > m) m = p.Level; return m; }
     }
 
-    public static readonly float[] RowY = { 2.9f, 1.8f };
+    // Tasarımdaki panel: slotlar 208 px aralıklı, satırlar 220 px aralıklı (1 birim = 208 px)
+    public static readonly float[] RowY = { 2.9f, 2.9f - 220f / 208f };
+    public const float PanelPixels = 208f;
+    public static readonly Vector2 PanelCenter = new Vector2(-10f / 208f, (2.9f + (2.9f - 220f / 208f)) / 2f + 30f / 208f);
 
     public readonly Pickaxe[] Slots = new Pickaxe[SlotCount];
     public bool InputEnabled = true;
@@ -31,16 +34,29 @@ public class MergeBoard : MonoBehaviour
         grid = g;
         cam = c;
 
-        for (int i = 0; i < SlotCount; i++)
+        if (db.boardSprite != null)
         {
-            GameObject go = new GameObject("Slot " + i);
-            go.transform.SetParent(transform, false);
-            go.transform.position = SlotPosition(i);
-            go.transform.localScale = Vector3.one * 0.95f;
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = SpriteUtil.White;
-            sr.color = new Color(1f, 1f, 1f, 0.2f);
-            sr.sortingOrder = -5;
+            GameObject panel = new GameObject("Birleştirme Paneli");
+            panel.transform.SetParent(transform, false);
+            panel.transform.position = new Vector3(PanelCenter.x, PanelCenter.y, 0f);
+            panel.transform.localScale = Vector3.one * (db.boardSprite.rect.width / PanelPixels / db.boardSprite.bounds.size.x);
+            SpriteRenderer psr = panel.AddComponent<SpriteRenderer>();
+            psr.sprite = db.boardSprite;
+            psr.sortingOrder = -8;
+        }
+        else
+        {
+            for (int i = 0; i < SlotCount; i++)
+            {
+                GameObject go = new GameObject("Slot " + i);
+                go.transform.SetParent(transform, false);
+                go.transform.position = SlotPosition(i);
+                go.transform.localScale = Vector3.one * 0.95f;
+                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = SpriteUtil.White;
+                sr.color = new Color(1f, 1f, 1f, 0.2f);
+                sr.sortingOrder = -5;
+            }
         }
     }
 

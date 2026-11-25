@@ -205,6 +205,7 @@ public static class BlockMineSetup
         db.pickaxes = pickList.ToArray();
         db.levels = levelList.ToArray();
         db.torchSprite = FindSprite("mesale", "torch");
+        db.boardSprite = FindSprite("mergeboard", "birlestirme");
         db.uiFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/PressStart2P.ttf");
         EditorUtility.SetDirty(db);
         AssetDatabase.SaveAssets();
@@ -337,8 +338,8 @@ public static class BlockMineSetup
                 for (int r = 2; r < rows; r += 4)
                 {
                     float ty = y - (r + 0.5f) * GridManager.CellSize;
-                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(-2.9f, ty, 0f), false, false);
-                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(2.9f, ty, 0f), true, false);
+                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(-GridManager.TorchX, ty, 0f), false, false);
+                    Torch.Create(lvObj.transform, db.torchSprite, new Vector3(GridManager.TorchX, ty, 0f), true, false);
                 }
             }
 
@@ -362,36 +363,32 @@ public static class BlockMineSetup
         GameObject board = new GameObject("Kazma ızgarası (başlangıç)");
         board.transform.SetParent(parent, false);
 
-        for (int r = 0; r < MergeBoard.Rows; r++)
+        if (db.boardSprite != null)
         {
-            for (int c = 0; c < GridManager.Columns; c++)
-            {
-                GameObject slot = new GameObject("Slot");
-                slot.transform.SetParent(board.transform, false);
-                slot.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize, MergeBoard.RowY[r], 0f);
-                slot.transform.localScale = Vector3.one * 0.95f;
-                SpriteRenderer sr = slot.AddComponent<SpriteRenderer>();
-                sr.sprite = white;
-                sr.color = new Color(1f, 1f, 1f, 0.2f);
-                sr.sortingOrder = -5;
-            }
+            GameObject panel = new GameObject("Birleştirme Paneli");
+            panel.transform.SetParent(board.transform, false);
+            panel.transform.position = new Vector3(MergeBoard.PanelCenter.x, MergeBoard.PanelCenter.y, 0f);
+            panel.transform.localScale = Vector3.one * (db.boardSprite.rect.width / MergeBoard.PanelPixels / db.boardSprite.bounds.size.x);
+            SpriteRenderer psr = panel.AddComponent<SpriteRenderer>();
+            psr.sprite = db.boardSprite;
+            psr.sortingOrder = -8;
         }
-
-        PickaxeData p1 = db.GetPickaxe(1);
-        if (p1 == null || p1.sprite == null) return;
-        foreach (int idx in new[] { 1, 3 })   // oyun başında verilen 2 kazma
+        else
         {
-            int c = idx % GridManager.Columns;
-            int r = idx / GridManager.Columns;
-            GameObject go = new GameObject("Başlangıç kazması");
-            go.transform.SetParent(board.transform, false);
-            go.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize, MergeBoard.RowY[r], 0f);
-            Vector2 size = p1.sprite.bounds.size;
-            go.transform.localScale = Vector3.one * (0.9f / Mathf.Max(size.x, size.y));
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = p1.sprite;
-            sr.color = p1.tint;
-            sr.sortingOrder = 10;
+            for (int r = 0; r < MergeBoard.Rows; r++)
+            {
+                for (int c = 0; c < GridManager.Columns; c++)
+                {
+                    GameObject slot = new GameObject("Slot");
+                    slot.transform.SetParent(board.transform, false);
+                    slot.transform.position = new Vector3((c - (GridManager.Columns - 1) / 2f) * GridManager.CellSize, MergeBoard.RowY[r], 0f);
+                    slot.transform.localScale = Vector3.one * 0.95f;
+                    SpriteRenderer sr = slot.AddComponent<SpriteRenderer>();
+                    sr.sprite = white;
+                    sr.color = new Color(1f, 1f, 1f, 0.2f);
+                    sr.sortingOrder = -5;
+                }
+            }
         }
     }
 

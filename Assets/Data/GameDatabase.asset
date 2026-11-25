@@ -41,6 +41,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 58fd4043d585aea4b80a3322be1e98f1, type: 2}
   - {fileID: 11400000, guid: 0779da53df8208c4e8839e2af59198a6, type: 2}
   - {fileID: 11400000, guid: 034ae365a6f1f19488869dba49b2fed2, type: 2}
+  uiFont: {fileID: 12800000, guid: 46a50e6bf7d284345a274b0b0a509ba2, type: 3}
+  boardSprite: {fileID: 21300000, guid: 706cd6aea1325c547bd83cf9fa51f980, type: 3}
   torchSprite: {fileID: 21300000, guid: 393225ed2b4d71644968d9832764a33b, type: 3}
   startMoney: 30
   baseToolCost: 20

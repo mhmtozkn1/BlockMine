@@ -8,6 +8,7 @@ public class GameDatabase : ScriptableObject
     public PickaxeData[] pickaxes;
     public LevelData[] levels;
     public Font uiFont;          // Arayüz fontu (Assets/Fonts/PressStart2P.ttf)
+    public Sprite boardSprite;   // Birleştirme paneli (Assets/Sprites/UI/MergeBoard.png)
     public Sprite torchSprite;   // Mesale.png (3. level'dan itibaren duvarlarda)
 
     [Header("Ekonomi")]

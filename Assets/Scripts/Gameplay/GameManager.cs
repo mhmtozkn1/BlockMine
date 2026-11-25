@@ -75,8 +75,6 @@ public class GameManager : MonoBehaviour
         levelIndex = 0;
         board.Clear();
         LoadLevel(0);
-        board.SpawnPickaxe(1, 1);
-        board.SpawnPickaxe(1, 3);
         state = GameState.Prepare;
     }
 
@@ -169,7 +167,7 @@ public class GameManager : MonoBehaviour
     void UpdateCamera(float dt)
     {
         if (cam == null) return;
-        cam.orthographicSize = Mathf.Max(5.5f, 3.4f / Mathf.Max(0.1f, cam.aspect));
+        cam.orthographicSize = Mathf.Max(5.5f, 3.6f / Mathf.Max(0.1f, cam.aspect));
 
         float targetY = BaseCamY;
         if (state == GameState.Round || state == GameState.RoundEnd)
