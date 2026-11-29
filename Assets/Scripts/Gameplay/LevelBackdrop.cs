@@ -13,9 +13,11 @@ public static class LevelBackdrop
         root.transform.position = origin;
 
         Sprite s = lv.backgroundSprite;
-        float scale = lv.backgroundWidth / s.bounds.size.x;
-        float h = s.bounds.size.y * scale;
         bool surface = lv.backgroundSurface >= 0f;
+        // Yüzeyli level'da genişliğe göre ölçeklenir; mağara level'larında görsel tam level yüksekliğine oturur
+        // (üst/alt level'a taşmaz, boşluk kalmaz). Genişlik en-boy oranından gelir.
+        float scale = surface ? lv.backgroundWidth / s.bounds.size.x : lv.rows / s.bounds.size.y;
+        float h = s.bounds.size.y * scale;
         // Yüzey çizgisi origin'e oturur; yüzey yoksa görsel level'ın ortasına konur.
         float cy = surface ? -(0.5f - lv.backgroundSurface) * h : -lv.rows * 0.5f;
 
@@ -33,7 +35,7 @@ public static class LevelBackdrop
             GameObject fill = new GameObject("Yeraltı Dolgusu");
             fill.transform.SetParent(root.transform, false);
             fill.transform.localPosition = new Vector3(0f, cy - h / 2f - 20f, 0f);
-            fill.transform.localScale = new Vector3(lv.backgroundWidth * 1.5f, 40f, 1f);
+            fill.transform.localScale = new Vector3(s.bounds.size.x * scale * 1.5f, 40f, 1f);
             SpriteRenderer fr = fill.AddComponent<SpriteRenderer>();
             fr.sprite = SpriteUtil.White;
             fr.color = lv.undergroundColor;

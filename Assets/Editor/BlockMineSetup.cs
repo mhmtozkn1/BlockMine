@@ -507,7 +507,7 @@ public static class BlockMineSetup
         VerticalLayoutGroup vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
         vl.spacing = 30f;
         vl.childAlignment = TextAnchor.UpperCenter;
-        vl.childControlWidth = false; vl.childControlHeight = false;
+        vl.childControlWidth = true; vl.childControlHeight = true;
         vl.childForceExpandWidth = false; vl.childForceExpandHeight = false;
 
         Color btn = new Color(0.25f, 0.38f, 0.55f, 1f);
