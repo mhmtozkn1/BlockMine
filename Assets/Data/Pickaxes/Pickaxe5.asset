@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PickaxeData
   displayName: "Geli\u015Fmi\u015F Demir"
   level: 5
-  sprite: {fileID: 21300000, guid: c9b81d32a344c9244ae0e99bec7c8455, type: 3}
-  tint: {r: 0.62352943, g: 0.7137255, b: 0.8039216, a: 1}
+  sprite: {fileID: 21300000, guid: 973444d4a25cfd944bf59a401bde7d53, type: 3}
+  tint: {r: 1, g: 1, b: 1, a: 1}
   damage: 110
   hitInterval: 0.32
   durability: 18

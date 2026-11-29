@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PickaxeData
   displayName: "Ta\u015F"
   level: 3
-  sprite: {fileID: 21300000, guid: c9b81d32a344c9244ae0e99bec7c8455, type: 3}
-  tint: {r: 0.6039216, g: 0.6039216, b: 0.6039216, a: 1}
+  sprite: {fileID: 21300000, guid: c698414635bb604479d47f1471e3e24f, type: 3}
+  tint: {r: 1, g: 1, b: 1, a: 1}
   damage: 24
   hitInterval: 0.36
   durability: 14
