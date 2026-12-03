@@ -42,3 +42,8 @@ Maden sahnesi toplam **8 level**'dan oluşur. Her level, bir önceki level'ın b
 
 - **Zincirleme Reaksiyon Blokları:** Haritada nadir bulunan özel bloklar (ör. patlayıcı veya kristal blok) kırıldığında çevresindeki blokları da kırar. Oyuncu araçlarını nereye bırakacağını stratejik olarak seçer.
 - **Araç Sinerjisi Bonusu:** Yan yana duran aynı türdeki araçlar kısa süreli ek hasar bonusu kazanır. Bu, araçları rastgele değil planlı yerleştirmeyi teşvik eder.
+
+## Krediler
+- Blok kırma sesi: "Small Rock Break" - LordSonny (Pixabay). İlk 0,55 saniyesi kırpılıp kullanıldı.
+- Kazma birleştirme sesi: ekip tarafından üretildi.
+- Fontlar: Press Start 2P, VT323 (Google Fonts, SIL OFL).
