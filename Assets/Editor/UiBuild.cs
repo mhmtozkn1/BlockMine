@@ -94,5 +94,26 @@ public static class UiBuild
         return inn.rectTransform;
     }
 
+    /// <summary>Dokunmatik uyumlu kaydırıcı (0..1).</summary>
+    public static Slider MakeSlider(Transform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 oMin, Vector2 oMax)
+    {
+        RectTransform root = Rect(parent, name, aMin, aMax, oMin, oMax);
+        Slider s = root.gameObject.AddComponent<Slider>();
+        Image bg = Img(root, "Zemin", V(0f, 0.3f), V(1f, 0.7f), Vector2.zero, Vector2.zero, new Color(0.08f, 0.07f, 0.12f, 1f));
+        bg.raycastTarget = true;
+        RectTransform fillArea = Rect(root, "Dolgu Alanı", V(0f, 0.3f), V(1f, 0.7f), V(8f, 0f), V(-8f, 0f));
+        Image fill = Img(fillArea, "Dolgu", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Gold);
+        RectTransform handleArea = Rect(root, "Tutamaç Alanı", Vector2.zero, Vector2.one, V(28f, 0f), V(-28f, 0f));
+        Image handle = Img(handleArea, "Tutamaç", V(0f, 0f), V(0f, 1f), Vector2.zero, Vector2.zero, Color.white);
+        handle.raycastTarget = true;
+        handle.rectTransform.sizeDelta = new Vector2(56f, 0f);
+        s.fillRect = fill.rectTransform;
+        s.handleRect = handle.rectTransform;
+        s.targetGraphic = handle;
+        s.direction = Slider.Direction.LeftToRight;
+        s.minValue = 0f; s.maxValue = 1f; s.value = 0.7f;
+        return s;
+    }
+
     public static Vector2 V(float x, float y) { return new Vector2(x, y); }
 }

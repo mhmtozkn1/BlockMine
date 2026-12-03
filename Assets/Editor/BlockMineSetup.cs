@@ -498,14 +498,41 @@ public static class BlockMineSetup
         MenuScreen screen = canvas.gameObject.AddComponent<MenuScreen>();
         screen.database = db;
 
-        UiBuild.Txt(canvas.transform, "Başlık", "BLOCKMINE", 96, TextAnchor.MiddleCenter, UiBuild.Gold,
-                    UiBuild.V(0f, 0.74f), UiBuild.V(1f, 0.88f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
-        UiBuild.Txt(canvas.transform, "Alt başlık", "Birleştir - Kaz - Zengin Ol", 22, TextAnchor.MiddleCenter, Color.white,
-                    UiBuild.V(0f, 0.69f), UiBuild.V(1f, 0.74f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+        // --- Arka plan: manzara görseli (ekranı kaplar, yavaşça kayar) + düşen kazmalar ---
+        RectTransform clip = UiBuild.Full(canvas.transform, "Arka Plan");
+        clip.gameObject.AddComponent<RectMask2D>();
+        RectTransform scenery = UiBuild.Full(clip, "Manzara");
+        Image sceneImg = scenery.gameObject.AddComponent<Image>();
+        sceneImg.raycastTarget = false;
+        Sprite bgSprite = (db.levels != null && db.levels.Length > 0 && db.levels[0] != null) ? db.levels[0].backgroundSprite : null;
+        if (bgSprite != null)
+        {
+            sceneImg.sprite = bgSprite;
+            AspectRatioFitter fit = scenery.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = bgSprite.rect.width / bgSprite.rect.height;
+        }
+        else sceneImg.color = new Color(0.10f, 0.08f, 0.14f);
+        UiBuild.Img(clip, "Karartma", z, o, z, z, new Color(0.05f, 0.04f, 0.10f, 0.35f));
+        RectTransform fall = UiBuild.Full(clip, "Düşen Kazmalar");
+        MenuBackdrop bd = canvas.gameObject.AddComponent<MenuBackdrop>();
+        bd.scenery = scenery;
+        bd.fallLayer = fall;
+        if (db.pickaxes != null)
+        {
+            List<Sprite> sp = new List<Sprite>();
+            foreach (PickaxeData px in db.pickaxes) if (px != null && px.sprite != null) sp.Add(px.sprite);
+            bd.pickaxeSprites = sp.ToArray();
+        }
 
-        RectTransform list = UiBuild.Rect(canvas.transform, "Düğmeler", UiBuild.V(0f, 0.15f), UiBuild.V(1f, 0.66f), z, z);
+        UiBuild.Txt(canvas.transform, "Başlık", "BLOCKMINE", 96, TextAnchor.MiddleCenter, UiBuild.Gold,
+                    UiBuild.V(0f, 0.76f), UiBuild.V(1f, 0.90f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+        UiBuild.Txt(canvas.transform, "Alt başlık", "Birleştir - Kaz - Zengin Ol", 22, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0.71f), UiBuild.V(1f, 0.76f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+
+        RectTransform list = UiBuild.Rect(canvas.transform, "Düğmeler", UiBuild.V(0f, 0.10f), UiBuild.V(1f, 0.70f), z, z);
         VerticalLayoutGroup vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
-        vl.spacing = 30f;
+        vl.spacing = 20f;
         vl.childAlignment = TextAnchor.UpperCenter;
         vl.childControlWidth = true; vl.childControlHeight = true;
         vl.childForceExpandWidth = false; vl.childForceExpandHeight = false;
@@ -515,10 +542,83 @@ public static class BlockMineSetup
         screen.continueButton = MenuButton(list, "Oyna", "OYNA", 40, btn, out lbl); screen.continueLabel = lbl;
         screen.newGameButton = MenuButton(list, "Yeni Oyun", "YENİ OYUN", 40, btn, out lbl);
         screen.shopButton = MenuButton(list, "Mağaza", "MAĞAZA", 40, btn, out lbl);
+        screen.settingsButton = MenuButton(list, "Ayarlar", "AYARLAR", 40, btn, out lbl);
+        screen.helpButton = MenuButton(list, "Nasıl Oynanır", "NASIL OYNANIR", 34, btn, out lbl);
         screen.quitButton = MenuButton(list, "Çıkış", "ÇIKIŞ", 40, btn, out lbl);
 
         screen.moneyText = UiBuild.Txt(canvas.transform, "Para", "Para: 0", 20, TextAnchor.MiddleCenter, Color.white,
                     UiBuild.V(0f, 0f), UiBuild.V(1f, 0.08f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+
+        BuildSettingsPanel(canvas.transform, screen);
+        BuildHelpPanel(canvas.transform, screen);
+    }
+
+    // Ayarlar paneli: başlangıçta kapalı, AYARLAR düğmesiyle açılır
+    static void BuildSettingsPanel(Transform canvas, MenuScreen screen)
+    {
+        Vector2 z = Vector2.zero, o = Vector2.one;
+        Color btn = new Color(0.25f, 0.38f, 0.55f, 1f);
+        Image dim = UiBuild.Img(canvas, "Ayarlar Paneli", z, o, z, z, new Color(0f, 0f, 0f, 0.7f));
+        dim.raycastTarget = true;
+        SettingsPanel sp = dim.gameObject.AddComponent<SettingsPanel>();
+        screen.settings = sp;
+
+        RectTransform box = UiBuild.Frame(dim.transform, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
+                                          UiBuild.V(-460f, -600f), UiBuild.V(460f, 600f), new Color(0.12f, 0.10f, 0.16f, 1f));
+        System.Func<float, float, RectTransform> row = (top, h) =>
+            UiBuild.Rect(box, "Satır", UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(40f, top - h), UiBuild.V(-40f, top));
+
+        UiBuild.Txt(row(-20f, 90f), "Başlık", "AYARLAR", 44, TextAnchor.MiddleCenter, UiBuild.Gold, z, o, z, z);
+        UiBuild.Txt(row(-130f, 56f), "Müzik Yazısı", "MÜZİK SESİ", 28, TextAnchor.MiddleLeft, Color.white, z, o, z, z);
+        sp.musicSlider = UiBuild.MakeSlider(row(-190f, 70f), "Müzik", z, o, z, z);
+        UiBuild.Txt(row(-280f, 56f), "Efekt Yazısı", "EFEKT SESİ", 28, TextAnchor.MiddleLeft, Color.white, z, o, z, z);
+        sp.sfxSlider = UiBuild.MakeSlider(row(-340f, 70f), "Efekt", z, o, z, z);
+
+        Text l;
+        sp.muteButton = UiBuild.Btn(row(-440f, 100f), "Ses Aç Kapa", "SES: AÇIK", 32, z, o, z, z, btn, out l); sp.muteLabel = l;
+        sp.hapticsButton = UiBuild.Btn(row(-560f, 100f), "Titreşim", "TİTREŞİM: AÇIK", 32, z, o, z, z, btn, out l); sp.hapticsLabel = l;
+        sp.effectsButton = UiBuild.Btn(row(-680f, 100f), "Efektler", "EFEKTLER: AÇIK", 32, z, o, z, z, btn, out l); sp.effectsLabel = l;
+        sp.resetButton = UiBuild.Btn(row(-820f, 100f), "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA", 30, z, o, z, z, new Color(0.60f, 0.20f, 0.18f, 1f), out l);
+        sp.closeButton = UiBuild.Btn(row(-960f, 100f), "Kapat", "KAPAT", 36, z, o, z, z, new Color(0.25f, 0.50f, 0.30f, 1f), out l);
+
+        // Sıfırlama onayı
+        Image cdim = UiBuild.Img(dim.transform, "Onay Paneli", z, o, z, z, new Color(0f, 0f, 0f, 0.6f));
+        cdim.raycastTarget = true;
+        sp.confirmPanel = cdim.gameObject;
+        RectTransform cbox = UiBuild.Frame(cdim.transform, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
+                                           UiBuild.V(-400f, -260f), UiBuild.V(400f, 260f), new Color(0.12f, 0.10f, 0.16f, 1f));
+        UiBuild.Txt(cbox, "Soru", "Para, level ve yükseltmeler silinecek. Emin misin?", 30, TextAnchor.MiddleCenter, Color.white,
+                    UiBuild.V(0f, 0.4f), o, UiBuild.V(30f, 0f), UiBuild.V(-30f, -20f));
+        sp.yesButton = UiBuild.Btn(cbox, "Evet", "EVET", 34, UiBuild.V(0f, 0f), UiBuild.V(0.5f, 0.38f),
+                                   UiBuild.V(30f, 30f), UiBuild.V(-15f, 0f), new Color(0.60f, 0.20f, 0.18f, 1f), out l);
+        sp.noButton = UiBuild.Btn(cbox, "Hayır", "HAYIR", 34, UiBuild.V(0.5f, 0f), UiBuild.V(1f, 0.38f),
+                                  UiBuild.V(15f, 30f), UiBuild.V(-30f, 0f), btn, out l);
+        cdim.gameObject.SetActive(false);
+        dim.gameObject.SetActive(false);
+    }
+
+    static void BuildHelpPanel(Transform canvas, MenuScreen screen)
+    {
+        Vector2 z = Vector2.zero, o = Vector2.one;
+        Image dim = UiBuild.Img(canvas, "Nasıl Oynanır Paneli", z, o, z, z, new Color(0f, 0f, 0f, 0.7f));
+        dim.raycastTarget = true;
+        screen.helpPanel = dim.gameObject;
+        RectTransform box = UiBuild.Frame(dim.transform, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
+                                          UiBuild.V(-460f, -640f), UiBuild.V(460f, 640f), new Color(0.12f, 0.10f, 0.16f, 1f));
+        UiBuild.Txt(box, "Başlık", "NASIL OYNANIR", 40, TextAnchor.MiddleCenter, UiBuild.Gold,
+                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -120f), UiBuild.V(-20f, -20f));
+        UiBuild.Txt(box, "Anlatım",
+            "1. MAĞAZA KAZMASINI AL, BİRLEŞTİRME TAHTASINA KOY.\n\n" +
+            "2. AYNI SEVİYELİ İKİ KAZMAYI ÜST ÜSTE SÜRÜKLE: BİRLEŞİP YÜKSELİR.\n\n" +
+            "3. KAZMALARI BIRAK: AŞAĞI DÜŞÜP BLOKLARI KIRAR, PARA KAZANIRSIN.\n\n" +
+            "4. AYNI SEVİYE KAZMALARI YAN YANA KOY: GÜÇ BONUSU ALIRLAR.\n\n" +
+            "5. RUBY KIRILINCA ÇEVRESİNE ZİNCİR HASAR VERİR.\n\n" +
+            "6. KAZMALAR KIRILINCA TUR BİTER. PARAYLA MAĞAZADAN YÜKSELT, TÜM LEVEL'LARI BİTİR!",
+            24, TextAnchor.UpperLeft, Color.white, z, o, UiBuild.V(40f, 160f), UiBuild.V(-40f, -140f));
+        Text l;
+        screen.helpCloseButton = UiBuild.Btn(box, "Kapat", "KAPAT", 36, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f),
+                                             UiBuild.V(-200f, 30f), UiBuild.V(200f, 130f), new Color(0.25f, 0.50f, 0.30f, 1f), out l);
+        dim.gameObject.SetActive(false);
     }
 
     static Button MenuButton(Transform parent, string name, string label, int size, Color col, out Text labelText)
@@ -526,7 +626,7 @@ public static class BlockMineSetup
         Button b = UiBuild.Btn(parent, name, label, size, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, col, out labelText);
         LayoutElement le = b.gameObject.AddComponent<LayoutElement>();
         le.preferredWidth = 560f;
-        le.preferredHeight = 120f;
+        le.preferredHeight = 100f;
         return b;
     }
 

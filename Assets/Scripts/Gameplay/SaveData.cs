@@ -38,6 +38,15 @@ public static class SaveData
         PlayerPrefs.Save();
     }
 
+    /// <summary>Para, level ve yükseltmeleri siler; ses/titreşim ayarları korunur.</summary>
+    public static void ResetProgress()
+    {
+        PlayerPrefs.DeleteKey("money");
+        PlayerPrefs.DeleteKey("level");
+        for (int i = 0; i < Upgrades.Count; i++) PlayerPrefs.DeleteKey("up" + i);
+        PlayerPrefs.Save();
+    }
+
     public static void ResetAll()
     {
         PlayerPrefs.DeleteAll();

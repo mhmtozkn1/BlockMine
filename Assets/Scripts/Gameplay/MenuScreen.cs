@@ -6,8 +6,11 @@ using UnityEngine.UI;
 public class MenuScreen : MonoBehaviour
 {
     public GameDatabase database;
-    public Button continueButton, newGameButton, shopButton, quitButton;
+    public Button continueButton, newGameButton, shopButton, settingsButton, helpButton, quitButton;
     public Text continueLabel, moneyText;
+    public SettingsPanel settings;
+    public GameObject helpPanel;
+    public Button helpCloseButton;
 
     void Start()
     {
@@ -30,6 +33,23 @@ public class MenuScreen : MonoBehaviour
             SaveData.ReturnScene = SaveData.MenuScene;
             SceneManager.LoadScene(SaveData.ShopScene);
         });
-        quitButton.onClick.AddListener(Application.Quit);
+        if (settingsButton != null && settings != null) settingsButton.onClick.AddListener(settings.Open);
+        if (helpButton != null && helpPanel != null) helpButton.onClick.AddListener(() => helpPanel.SetActive(true));
+        if (helpCloseButton != null && helpPanel != null) helpCloseButton.onClick.AddListener(() => helpPanel.SetActive(false));
+
+        // Tarayıcıda (WebGL) uygulama kapatılamaz, düğmeyi gizle
+        if (Application.platform == RuntimePlatform.WebGLPlayer) quitButton.gameObject.SetActive(false);
+        else quitButton.onClick.AddListener(Application.Quit);
+    }
+
+    void Update()
+    {
+        // Android geri tuşu: açık panel varsa kapat
+        if (UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            if (helpPanel != null && helpPanel.activeSelf) helpPanel.SetActive(false);
+            else if (settings != null && settings.gameObject.activeSelf) settings.Close();
+        }
     }
 }

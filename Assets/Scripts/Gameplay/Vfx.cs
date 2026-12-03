@@ -8,7 +8,7 @@ public static class Vfx
 {
     public static void Play(GameObject prefab, Vector3 pos, Color color)
     {
-        if (prefab == null) return;
+        if (prefab == null || !GameSettings.Effects) return;
         GameObject go = Object.Instantiate(prefab, pos, Quaternion.identity);
         foreach (ParticleSystem ps in go.GetComponentsInChildren<ParticleSystem>())
         {

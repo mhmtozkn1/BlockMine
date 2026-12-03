@@ -239,6 +239,7 @@ public class MergeBoard : MonoBehaviour
             Destroy(p.gameObject);
             other.SetData(db.GetPickaxe(other.Level + 1));
             Vfx.Play(db.mergeVfx, other.transform.position, new Color(1f, 0.9f, 0.4f));
+            Haptics.Pulse(35);
         }
         else
         {
