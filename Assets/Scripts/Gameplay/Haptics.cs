@@ -10,7 +10,9 @@ public static class Haptics
         if (!GameSettings.Haptics) return;
         if (Time.unscaledTime - lastTime < 0.04f) return;   // art arda gelen çağrıları birleştir
         lastTime = Time.unscaledTime;
-        if (milliseconds < 0) Handheld.Vibrate();   // çalışmaz; Unity'nin APK'ya VIBRATE iznini kesin eklemesi için referans
+#if UNITY_ANDROID
+        if (milliseconds < 0) Handheld.Vibrate();   // çalışmaz; Unity'nin APK'ya VIBRATE iznini kesin eklemesi için referans (sadece Android'de derlenir)
+#endif
 #if UNITY_ANDROID && !UNITY_EDITOR
         try
         {
