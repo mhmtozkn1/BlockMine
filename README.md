@@ -47,3 +47,4 @@ Maden sahnesi toplam **8 level**'dan oluşur. Her level, bir önceki level'ın b
 - Blok kırma sesi: "Small Rock Break" - LordSonny (Pixabay). İlk 0,55 saniyesi kırpılıp kullanıldı.
 - Kazma birleştirme sesi: ekip tarafından üretildi.
 - Fontlar: Press Start 2P, VT323 (Google Fonts, SIL OFL).
+- Arka plan müziği: "Game Music Loop 7" - xtremefreddy (Gaston A-P), Pixabay. Döngü için kısaltılıp kenar geçişi düzenlendi.

@@ -30,6 +30,9 @@ public class AudioHub : MonoBehaviour
         sfx.playOnAwake = false;
         breakClip = Resources.Load<AudioClip>("Sfx/Break");
         mergeClip = Resources.Load<AudioClip>("Sfx/Merge");
+        // Arka plan müziği (Assets/Resources/Music/Game): sahneler arası kesilmeden çalar
+        music.clip = Resources.Load<AudioClip>("Music/Game");
+        if (music.clip != null) music.Play();
     }
 
     void Update()
