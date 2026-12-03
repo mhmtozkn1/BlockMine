@@ -98,6 +98,26 @@ public class MergeBoard : MonoBehaviour
         return p;
     }
 
+    /// <summary>Tahtadaki kazmaları kaydetmek için metne çevirir: slot başına seviye, 0 = boş.</summary>
+    public string Serialize()
+    {
+        string[] parts = new string[SlotCount];
+        for (int i = 0; i < SlotCount; i++) parts[i] = Slots[i] != null ? Slots[i].Level.ToString() : "0";
+        return string.Join(",", parts);
+    }
+
+    /// <summary>Serialize ile kaydedilmiş kazmaları yerlerine koyar (boş metin = boş tahta).</summary>
+    public void Restore(string data)
+    {
+        if (string.IsNullOrEmpty(data)) return;
+        string[] parts = data.Split(',');
+        for (int i = 0; i < SlotCount && i < parts.Length; i++)
+        {
+            int level;
+            if (int.TryParse(parts[i], out level) && level > 0 && level <= db.pickaxes.Length) SpawnPickaxe(level, i);
+        }
+    }
+
     public void Clear()
     {
         for (int i = 0; i < SlotCount; i++)
@@ -239,7 +259,7 @@ public class MergeBoard : MonoBehaviour
             Destroy(p.gameObject);
             other.SetData(db.GetPickaxe(other.Level + 1));
             Vfx.Play(db.mergeVfx, other.transform.position, new Color(1f, 0.9f, 0.4f));
-            Haptics.Pulse(35);
+            Haptics.Pulse(80);
             AudioHub.Merge();
             CameraShake.Add(0.15f);
             GameStats.AddMerge();

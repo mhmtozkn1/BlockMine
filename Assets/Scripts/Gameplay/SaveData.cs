@@ -30,6 +30,14 @@ public static class SaveData
         PlayerPrefs.Save();
     }
 
+    /// <summary>Birleştirme tahtasındaki kazmalar: slot başına seviye, virgülle ayrılmış (0 = boş).</summary>
+    public static string GetBoard() { return PlayerPrefs.GetString("board", ""); }
+    public static void SetBoard(string value) { PlayerPrefs.SetString("board", value ?? ""); PlayerPrefs.Save(); }
+
+    /// <summary>Mağazadan kaç kazma alındığı (kazma fiyatı artışı için).</summary>
+    public static int GetPurchases() { return PlayerPrefs.GetInt("purchases", 0); }
+    public static void SetPurchases(int n) { PlayerPrefs.SetInt("purchases", Mathf.Max(0, n)); PlayerPrefs.Save(); }
+
     public static int GetUpgrade(int id) { return PlayerPrefs.GetInt("up" + id, 0); }
 
     public static void SetUpgrade(int id, int level)
@@ -43,6 +51,8 @@ public static class SaveData
     {
         PlayerPrefs.DeleteKey("money");
         PlayerPrefs.DeleteKey("level");
+        PlayerPrefs.DeleteKey("board");
+        PlayerPrefs.DeleteKey("purchases");
         for (int i = 0; i < Upgrades.Count; i++) PlayerPrefs.DeleteKey("up" + i);
         PlayerPrefs.Save();
     }

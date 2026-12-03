@@ -104,7 +104,7 @@ public class Block : MonoBehaviour
         broken = true;
         SpawnDebris();
         Vfx.Play(grid.breakVfx, transform.position, Data.vfxColor);
-        Haptics.Pulse(25);
+        Haptics.Pulse(45);
         AudioHub.Break();
         if (Data.chainRadius > 0) CameraShake.Add(0.4f);
         else if (Data.reward >= 225) CameraShake.Add(0.12f);

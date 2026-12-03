@@ -99,8 +99,10 @@ public class GameManager : MonoBehaviour
         levelIndex = Mathf.Clamp(SaveData.GetLevel(), 0, database.levels.Length - 1);   // kaldığın level'dan devam
         board.Clear();
         LoadLevel(levelIndex);
-        // Kazmalar sahne açılınca boş başlar; para kazma almaya yetmiyorsa oyuncu takılmasın diye bir kazmalık para verilir.
-        if (money < Price) money = Price;
+        purchases = SaveData.GetPurchases();
+        board.Restore(SaveData.GetBoard());   // kazmalar mağazaya/menüye gidip gelince korunur
+        // Tahtada hiç kazma yoksa ve para kazma almaya yetmiyorsa oyuncu takılmasın diye bir kazmalık para verilir.
+        if (board.Count == 0 && money < Price) money = Price;
         state = GameState.Prepare;
     }
 
@@ -143,18 +145,28 @@ public class GameManager : MonoBehaviour
         purchases++;
         board.SpawnPickaxe(shopLevel);
         SaveData.SetMoney(money);
+        SaveBoard();
     }
 
     void TryDrop()
     {
         if (state != GameState.Prepare || !board.AllIdle || board.Count == 0) return;
         roundEarned = 0;
+        SaveBoard();   // tur sırasında oyun kapanırsa kazmalar bu halleriyle geri gelir
         board.DropAll(grid);
         state = GameState.Round;
     }
 
-    void OnApplicationPause(bool paused) { if (paused) SaveData.SetMoney(money); }
-    void OnApplicationQuit() { SaveData.SetMoney(money); }
+    // Tahtadaki kazmaları kaydeder. Tur sürerken (kazmalar aşağıdayken) üstüne yazmaz.
+    void SaveBoard()
+    {
+        if (board == null || (state != GameState.Prepare && state != GameState.LevelComplete)) return;
+        SaveData.SetBoard(board.Serialize());
+        SaveData.SetPurchases(purchases);
+    }
+
+    void OnApplicationPause(bool paused) { if (paused) { SaveData.SetMoney(money); SaveBoard(); } }
+    void OnApplicationQuit() { SaveData.SetMoney(money); SaveBoard(); }
 
     void Update()
     {
@@ -204,12 +216,14 @@ public class GameManager : MonoBehaviour
             {
                 ShowLevelComplete();
                 state = GameState.LevelComplete;
+                SaveBoard();
                 return;
             }
             AdvanceLevel();
             return;
         }
         state = GameState.Prepare;
+        SaveBoard();
     }
 
     // Level bitirme ekranını doldurur
@@ -245,6 +259,7 @@ public class GameManager : MonoBehaviour
         banner = "Daha derine iniyoruz...";
         bannerTimer = 2.5f;
         state = GameState.Prepare;
+        SaveBoard();
     }
 
     // İstatistikleri günceller, yeni açılan başarımları bildirir
@@ -290,13 +305,14 @@ public class GameManager : MonoBehaviour
         hud.dropButton.onClick.AddListener(TryDrop);
         hud.menuButton.onClick.AddListener(() => LeaveTo(SaveData.MenuScene, SaveData.MenuScene));
         hud.shopButton.onClick.AddListener(() => LeaveTo(SaveData.ShopScene, SaveData.MineScene));
-        hud.restartButton.onClick.AddListener(() => { SaveData.SetLevel(0); NewGame(); });
+        hud.restartButton.onClick.AddListener(() => { SaveData.SetLevel(0); SaveData.SetBoard(""); SaveData.SetPurchases(0); NewGame(); });
         if (hud.levelCompleteNextButton != null) hud.levelCompleteNextButton.onClick.AddListener(() => { if (state == GameState.LevelComplete) AdvanceLevel(); });
     }
 
     void LeaveTo(string scene, string returnScene)
     {
         SaveData.SetMoney(money);
+        SaveBoard();
         SaveData.ReturnScene = returnScene;
         SceneManager.LoadScene(scene);
     }

@@ -5,11 +5,12 @@ public static class Haptics
 {
     static float lastTime = -10f;
 
-    public static void Pulse(long milliseconds = 30)
+    public static void Pulse(long milliseconds = 45)
     {
         if (!GameSettings.Haptics) return;
         if (Time.unscaledTime - lastTime < 0.04f) return;   // art arda gelen çağrıları birleştir
         lastTime = Time.unscaledTime;
+        if (milliseconds < 0) Handheld.Vibrate();   // çalışmaz; Unity'nin APK'ya VIBRATE iznini kesin eklemesi için referans
 #if UNITY_ANDROID && !UNITY_EDITOR
         try
         {
@@ -22,8 +23,10 @@ public static class Haptics
                 {
                     if (version.GetStatic<int>("SDK_INT") >= 26)
                     {
+                        // Tam güçte (255) titret: kısa ve varsayılan şiddetteki titreşimler birçok telefonda hissedilmiyor
+                        int amp = vibrator.Call<bool>("hasAmplitudeControl") ? 255 : -1;
                         using (AndroidJavaClass effect = new AndroidJavaClass("android.os.VibrationEffect"))
-                        using (AndroidJavaObject e = effect.CallStatic<AndroidJavaObject>("createOneShot", milliseconds, -1))
+                        using (AndroidJavaObject e = effect.CallStatic<AndroidJavaObject>("createOneShot", milliseconds, amp))
                             vibrator.Call("vibrate", e);
                         return;
                     }

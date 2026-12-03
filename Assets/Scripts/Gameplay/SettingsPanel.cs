@@ -23,7 +23,7 @@ public class SettingsPanel : MonoBehaviour
         {
             GameSettings.Haptics = !GameSettings.Haptics;
             Refresh();
-            Haptics.Pulse(40);   // açılınca örnek titreşim
+            Haptics.Pulse(100);   // açılınca örnek titreşim
         });
         effectsButton.onClick.AddListener(() => { GameSettings.Effects = !GameSettings.Effects; Refresh(); });
         if (shakeButton != null) shakeButton.onClick.AddListener(() =>
