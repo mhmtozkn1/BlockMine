@@ -6,9 +6,10 @@ using UnityEngine.UI;
 public class SettingsPanel : MonoBehaviour
 {
     public Slider musicSlider, sfxSlider;
-    public Button muteButton, hapticsButton, effectsButton, shakeButton, resetButton, closeButton, yesButton, noButton;
+    public Button muteButton, hapticsButton, effectsButton, shakeButton, creditsButton, resetButton, closeButton, yesButton, noButton;
     public Text muteLabel, hapticsLabel, effectsLabel, shakeLabel;
     public GameObject confirmPanel;
+    public CreditsPanel credits;   // HAZIRLAYANLAR ekranı
 
     bool wired;
 
@@ -32,6 +33,7 @@ public class SettingsPanel : MonoBehaviour
             Refresh();
             CameraShake.Add(0.3f);   // açılınca örnek sarsıntı (menüde kamera yoksa etkisizdir)
         });
+        if (creditsButton != null && credits != null) creditsButton.onClick.AddListener(credits.Open);
         resetButton.onClick.AddListener(() => confirmPanel.SetActive(true));
         noButton.onClick.AddListener(() => confirmPanel.SetActive(false));
         yesButton.onClick.AddListener(() =>

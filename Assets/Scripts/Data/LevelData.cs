@@ -16,6 +16,10 @@ public class LevelData : ScriptableObject
     public int seed = 0;
     public SpawnEntry[] spawns;
 
+    [Header("Zorluk çarpanları (sonsuz modda kodla ayarlanır; normal level'larda 1)")]
+    [Min(0.1f)] public float healthMult = 1f;
+    [Min(0.1f)] public float rewardMult = 1f;
+
     [Header("Arka plan görseli (boşsa sadece arka plan rengi)")]
     public Sprite backgroundSprite;
     [Tooltip("Görselin dünyadaki genişliği (birim)")]

@@ -12,6 +12,7 @@ public static class GameStats
     public static int RubiesBroken { get { return Get("rubies"); } }
     public static int Merges { get { return Get("merges"); } }
     public static int LevelsCompleted { get { return Get("levels"); } }
+    public static int EndlessLevels { get { return Get("elevels"); } }
     public static int HighestPickaxe { get { return Get("pick"); } }
 
     public static void AddBlock(bool chainBlock, int earned)
@@ -26,5 +27,6 @@ public static class GameStats
     public static void NoteMoney(int money) { if (money > MaxMoney) Set("maxmoney", money); }
     public static void NotePickaxe(int level) { if (level > HighestPickaxe) Set("pick", level); }
     public static void NoteLevelsCompleted(int count) { if (count > LevelsCompleted) Set("levels", count); }
+    public static void NoteEndlessLevels(int count) { if (count > EndlessLevels) Set("elevels", count); }
     public static void Save() { PlayerPrefs.Save(); }
 }

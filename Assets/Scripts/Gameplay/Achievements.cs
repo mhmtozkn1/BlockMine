@@ -31,6 +31,8 @@ public static class Achievements
         new Achievement("derin",      "DERİNLERE İNDİN",    "3 level bitir.",                 () => GameStats.LevelsCompleted >= 3),
         new Achievement("kral",       "MADEN KRALI",        "Tüm level'ları bitir.",          () => GameStats.LevelsCompleted >= 8),
         new Achievement("elmas_kazma","ELMAS KAZMA",        "Elmas kazma seviyesine ulaş.",   () => GameStats.HighestPickaxe >= 7),
+        new Achievement("sonsuz25",   "SONSUZ 25",          "Sonsuz modda 25 level bitir.",   () => GameStats.EndlessLevels >= 25),
+        new Achievement("sonsuz50",   "SONSUZ USTASI",      "Sonsuz modu bitir (50 level).",  () => GameStats.EndlessLevels >= 50),
         new Achievement("ruby_kazma", "RUBY KAZMA",         "En yüksek kazmaya ulaş.",        () => GameStats.HighestPickaxe >= 9),
     };
 

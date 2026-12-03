@@ -31,6 +31,8 @@ MonoBehaviour:
   - block: {fileID: 11400000, guid: db568d980c22bd049b536e2d58ed6354, type: 2}
     weightTop: 0
     weightBottom: 0.4
+  healthMult: 1
+  rewardMult: 1
   backgroundSprite: {fileID: 21300000, guid: 19ecb58b3c2b5944dbc2dd6c9d53a2e0, type: 3}
   backgroundWidth: 22
   backgroundSurface: -1

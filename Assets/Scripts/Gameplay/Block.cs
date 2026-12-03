@@ -7,6 +7,7 @@ public class Block : MonoBehaviour
     [SerializeField] int col, row;
 
     public BlockData Data { get { return data; } }
+    float MaxHealth { get { return data.maxHealth * (grid != null ? grid.HealthMult : 1f); } }
     public int Col { get { return col; } }
     public int Row { get { return row; } }
 
@@ -48,7 +49,7 @@ public class Block : MonoBehaviour
     {
         grid = g;
         EnsureRenderer();
-        health = data.maxHealth;
+        health = MaxHealth;
         punch = 0f;
         broken = false;
         UpdateVisual();
@@ -86,7 +87,7 @@ public class Block : MonoBehaviour
     // Cana göre sağlam / hafif kırık / çok kırık görseli seçer.
     void UpdateVisual()
     {
-        float t = Mathf.Clamp01(health / Data.maxHealth);
+        float t = Mathf.Clamp01(health / MaxHealth);
         Sprite target = Data.sprite != null ? Data.sprite : SpriteUtil.White;
         bool hasStages = Data.lightDamageSprite != null || Data.heavyDamageSprite != null;
 

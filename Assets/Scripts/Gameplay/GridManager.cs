@@ -19,6 +19,8 @@ public class GridManager : MonoBehaviour
     int remaining;
 
     public int Rows { get { return rows; } }
+    /// <summary>Bu level'daki blokların can çarpanı (sonsuz modda artar).</summary>
+    public float HealthMult { get; private set; }
     public int TotalBlocks { get; private set; }
     public int RemainingBlocks { get { return remaining; } }
     public bool IsCleared { get { return remaining <= 0; } }
@@ -29,6 +31,7 @@ public class GridManager : MonoBehaviour
     public void Build(LevelData level, int levelIndex = 0)
     {
         Clear();
+        HealthMult = level.healthMult > 0f ? level.healthMult : 1f;
 
         // Scene'de bu level için hazır dizilmiş bir "Level N" nesnesi varsa onu oyna.
         LevelRoot[] roots = FindObjectsByType<LevelRoot>(FindObjectsInactive.Include, FindObjectsSortMode.None);

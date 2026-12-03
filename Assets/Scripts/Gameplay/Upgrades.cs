@@ -4,7 +4,8 @@ using UnityEngine;
 public static class Upgrades
 {
     public const int Count = 3;
-    public const int MaxLevel = 10;
+    /// <summary>Normal modda 10, sonsuz modda 30 seviyeye kadar yükseltilebilir.</summary>
+    public static int MaxLevel { get { return SaveData.Endless ? 30 : 10; } }
 
     public static readonly string[] Names = { "Kazma Gücü", "Kazı Hızı", "Gelir Çarpanı" };
     static readonly int[] BaseCost = { 100, 100, 150 };

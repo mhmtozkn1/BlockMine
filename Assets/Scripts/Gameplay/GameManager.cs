@@ -13,6 +13,9 @@ public class GameManager : MonoBehaviour
 {
     public GameDatabase database;
 
+    [Tooltip("İşaretliyse bu sahne Sonsuz mod: 50 level kodla üretilir, kayıt ve mağaza limitleri ayrıdır.")]
+    public bool endless;
+
     const float BaseCamY = 1.2f;
 
     [Header("Sahne nesneleri (BlockMine > Kurulumu Çalıştır sahneye yerleştirir; boşsa oyun kendisi kurar)")]
@@ -54,8 +57,14 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Normal modda Scene'deki level'lar, sonsuz modda EndlessLevels'in ürettiği 50 level kullanılır.
+    int LevelCount { get { return endless ? EndlessLevels.Count : database.levels.Length; } }
+    LevelData GetLevel(int i) { return endless ? EndlessLevels.Get(database, i) : database.levels[i]; }
+    LevelData currentLevel;
+
     void Awake()
     {
+        SaveData.Endless = endless;   // kayıtlar bu sahnenin moduna göre okunur/yazılır
         cam = Camera.main;
         if (cam == null) cam = FindFirstObjectByType<Camera>();
 
@@ -96,7 +105,7 @@ public class GameManager : MonoBehaviour
         money = SaveData.GetMoney(database.startMoney);   // para sahneler arası ve oyun kapanınca korunur
         purchases = 0;
         shopLevel = 1;
-        levelIndex = Mathf.Clamp(SaveData.GetLevel(), 0, database.levels.Length - 1);   // kaldığın level'dan devam
+        levelIndex = Mathf.Clamp(SaveData.GetLevel(), 0, LevelCount - 1);   // kaldığın level'dan devam
         board.Clear();
         LoadLevel(levelIndex);
         purchases = SaveData.GetPurchases();
@@ -109,12 +118,13 @@ public class GameManager : MonoBehaviour
     void LoadLevel(int index)
     {
         levelStartDepth = 0;
-        for (int i = 0; i < index; i++) levelStartDepth += database.levels[i].rows;
+        for (int i = 0; i < index; i++) levelStartDepth += GetLevel(i).rows;
         levelEarned = 0;
         levelTime = 0f;
         levelAchievements.Clear();
-        if (atmosphere != null) atmosphere.SetLevel(index, database.levels.Length);
-        LevelData lv = database.levels[index];
+        if (atmosphere != null) atmosphere.SetLevel(index, LevelCount);
+        LevelData lv = GetLevel(index);
+        currentLevel = lv;
         grid.Build(lv, index);
         if (backdrop != null) Destroy(backdrop);
         backdrop = grid.ActiveRoot == null ? LevelBackdrop.Create(null, lv, Vector3.zero) : null;   // Scene'deki level'ın kendi arka planı varsa o kullanılır
@@ -128,7 +138,8 @@ public class GameManager : MonoBehaviour
 
     void OnBlockDestroyed(Block b)
     {
-        int gain = Mathf.RoundToInt(b.Data.reward * Upgrades.RewardMult);
+        float lvReward = currentLevel != null && currentLevel.rewardMult > 0f ? currentLevel.rewardMult : 1f;
+        int gain = Mathf.RoundToInt(b.Data.reward * Upgrades.RewardMult * lvReward);
         money += gain;
         roundEarned += gain;
         levelEarned += gain;
@@ -209,7 +220,8 @@ public class GameManager : MonoBehaviour
 
         if (grid.IsCleared)
         {
-            GameStats.NoteLevelsCompleted(levelIndex + 1);
+            if (endless) GameStats.NoteEndlessLevels(levelIndex + 1);
+            else GameStats.NoteLevelsCompleted(levelIndex + 1);
             PollAchievements();
             CameraShake.Add(0.3f);
             if (hud != null && hud.levelCompleteGroup != null)
@@ -239,7 +251,7 @@ public class GameManager : MonoBehaviour
             info += "\n\nYENİ BAŞARIM:\n" + string.Join("\n", levelAchievements.ToArray());
         hud.levelCompleteTitle.text = "LEVEL " + (levelIndex + 1) + " TAMAMLANDI!";
         hud.levelCompleteInfo.text = info;
-        bool last = levelIndex + 1 >= database.levels.Length;
+        bool last = levelIndex + 1 >= LevelCount;
         Text nextLabel = hud.levelCompleteNextButton.GetComponentInChildren<Text>();
         if (nextLabel != null) nextLabel.text = last ? "BİTİR" : "DEVAM ET";
     }
@@ -248,7 +260,7 @@ public class GameManager : MonoBehaviour
     void AdvanceLevel()
     {
         levelIndex++;
-        if (levelIndex >= database.levels.Length)
+        if (levelIndex >= LevelCount)
         {
             state = GameState.Victory;
             SaveData.SetLevel(0);   // oyun bitti, bir sonraki açılış baştan
@@ -304,7 +316,7 @@ public class GameManager : MonoBehaviour
         hud.buyButton.onClick.AddListener(TryBuy);
         hud.dropButton.onClick.AddListener(TryDrop);
         hud.menuButton.onClick.AddListener(() => LeaveTo(SaveData.MenuScene, SaveData.MenuScene));
-        hud.shopButton.onClick.AddListener(() => LeaveTo(SaveData.ShopScene, SaveData.MineScene));
+        hud.shopButton.onClick.AddListener(() => LeaveTo(SaveData.ShopScene, SaveData.CurrentMineScene));
         hud.restartButton.onClick.AddListener(() => { SaveData.SetLevel(0); SaveData.SetBoard(""); SaveData.SetPurchases(0); NewGame(); });
         if (hud.levelCompleteNextButton != null) hud.levelCompleteNextButton.onClick.AddListener(() => { if (state == GameState.LevelComplete) AdvanceLevel(); });
     }
@@ -336,8 +348,8 @@ public class GameManager : MonoBehaviour
     {
         if (hud == null) return;
         var tr = new System.Globalization.CultureInfo("tr-TR");
-        int count = database.levels.Length;
-        LevelData lv = database.levels[Mathf.Clamp(levelIndex, 0, count - 1)];
+        int count = LevelCount;
+        LevelData lv = GetLevel(Mathf.Clamp(levelIndex, 0, count - 1));
         int lvNo = Mathf.Min(levelIndex + 1, count);
 
         hud.moneyText.text = UiKit.Money(money);

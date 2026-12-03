@@ -28,6 +28,8 @@ MonoBehaviour:
   - block: {fileID: 11400000, guid: 91b40bd696296fd4ea34e4205ae0e80a, type: 2}
     weightTop: 0
     weightBottom: 0.5
+  healthMult: 1
+  rewardMult: 1
   backgroundSprite: {fileID: 21300000, guid: 6b33cb3481112724782d3f7299a61970, type: 3}
   backgroundWidth: 22
   backgroundSurface: -1

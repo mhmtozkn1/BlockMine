@@ -6,8 +6,8 @@ using UnityEngine.UI;
 public class MenuScreen : MonoBehaviour
 {
     public GameDatabase database;
-    public Button continueButton, newGameButton, shopButton, achievementsButton, settingsButton, helpButton, quitButton;
-    public Text continueLabel, moneyText;
+    public Button continueButton, newGameButton, endlessButton, shopButton, achievementsButton, settingsButton, helpButton, quitButton;
+    public Text continueLabel, endlessLabel, moneyText;
     public SettingsPanel settings;
     public AchievementsPanel achievements;
     public GameObject helpPanel;
@@ -15,6 +15,7 @@ public class MenuScreen : MonoBehaviour
 
     void Start()
     {
+        SaveData.Endless = false;   // menü ve mağaza (menüden) normal modun kaydını gösterir
         int saved = SaveData.GetLevel();
         int levelCount = database != null ? database.levels.Length : 8;
         bool hasSave = saved > 0 && saved < levelCount;
@@ -23,7 +24,18 @@ public class MenuScreen : MonoBehaviour
         newGameButton.gameObject.SetActive(hasSave);
         moneyText.text = "Para: " + UiKit.Money(SaveData.GetMoney(database != null ? database.startMoney : 0));
 
-        continueButton.onClick.AddListener(() => SceneManager.LoadScene(SaveData.MineScene));
+        if (endlessButton != null)
+        {
+            int es = SaveData.PeekLevel(true);
+            bool eSave = es > 0 && es < EndlessLevels.Count;
+            if (endlessLabel != null) endlessLabel.text = eSave ? "SONSUZ MOD\nLevel " + (es + 1) : "SONSUZ MOD";
+            endlessButton.onClick.AddListener(() =>
+            {
+                SaveData.Endless = true;
+                SceneManager.LoadScene(SaveData.EndlessScene);
+            });
+        }
+        continueButton.onClick.AddListener(() => { SaveData.Endless = false; SceneManager.LoadScene(SaveData.MineScene); });
         newGameButton.onClick.AddListener(() =>
         {
             SaveData.SetLevel(0);   // para ve yükseltmeler korunur
@@ -51,6 +63,7 @@ public class MenuScreen : MonoBehaviour
             UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             if (helpPanel != null && helpPanel.activeSelf) helpPanel.SetActive(false);
+            else if (settings != null && settings.credits != null && settings.credits.gameObject.activeSelf) settings.credits.Close();
             else if (achievements != null && achievements.gameObject.activeSelf) achievements.Close();
             else if (settings != null && settings.gameObject.activeSelf) settings.Close();
         }
