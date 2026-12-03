@@ -105,6 +105,7 @@ public class Block : MonoBehaviour
         SpawnDebris();
         Vfx.Play(grid.breakVfx, transform.position, Data.vfxColor);
         Haptics.Pulse(25);
+        AudioHub.Break();
         grid.OnBlockBroken(this);   // para + zincirleme reaksiyon burada
         Destroy(gameObject);
     }
