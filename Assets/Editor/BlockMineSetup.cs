@@ -550,7 +550,7 @@ public static class BlockMineSetup
                     UiBuild.V(0f, 0f), UiBuild.V(1f, 0.08f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
 
         BuildSettingsPanel(canvas.transform, screen);
-        BuildHelpPanel(canvas.transform, screen);
+        BuildHelpPanel(canvas.transform, screen, db);
     }
 
     // Ayarlar paneli: başlangıçta kapalı, AYARLAR düğmesiyle açılır
@@ -597,27 +597,116 @@ public static class BlockMineSetup
         dim.gameObject.SetActive(false);
     }
 
-    static void BuildHelpPanel(Transform canvas, MenuScreen screen)
+    static Sprite HelpPx(GameDatabase db, int i)
+    {
+        if (db.pickaxes == null || db.pickaxes.Length == 0) return null;
+        PickaxeData p = db.pickaxes[Mathf.Clamp(i, 0, db.pickaxes.Length - 1)];
+        return p != null ? p.sprite : null;
+    }
+
+    static Sprite HelpBlock(GameDatabase db, string part)
+    {
+        if (db.blocks == null) return null;
+        string key = part.ToLowerInvariant();
+        foreach (BlockData b in db.blocks)   // önce tam eşleşme (Toprak), sonra içeren (Çimenli Toprak)
+            if (b != null && b.sprite != null && b.displayName != null && b.displayName.ToLowerInvariant() == key) return b.sprite;
+        foreach (BlockData b in db.blocks)
+            if (b != null && b.sprite != null && b.displayName != null && b.displayName.ToLowerInvariant().Contains(key)) return b.sprite;
+        return null;
+    }
+
+    // Yardım satırına ikon (sprite) ya da sembol yazısı ekler. x: satırın solundan merkez uzaklığı.
+    static void HelpIcon(Transform row, Sprite sp, float x, float size)
+    {
+        if (sp == null) return;
+        Vector2 a = new Vector2(0f, 0.5f);
+        Image im = UiBuild.Img(row, "İkon", a, a, new Vector2(x - size / 2f, -size / 2f), new Vector2(x + size / 2f, size / 2f), Color.white);
+        im.sprite = sp;
+        im.preserveAspect = true;
+    }
+
+    static void HelpSymbol(Transform row, string s, float x, Color col)
+    {
+        Vector2 a = new Vector2(0f, 0.5f);
+        UiBuild.Txt(row, "Sembol", s, 40, TextAnchor.MiddleCenter, col, a, a, new Vector2(x - 40f, -30f), new Vector2(x + 40f, 30f));
+    }
+
+    static void BuildHelpPanel(Transform canvas, MenuScreen screen, GameDatabase db)
     {
         Vector2 z = Vector2.zero, o = Vector2.one;
         Image dim = UiBuild.Img(canvas, "Nasıl Oynanır Paneli", z, o, z, z, new Color(0f, 0f, 0f, 0.7f));
         dim.raycastTarget = true;
         screen.helpPanel = dim.gameObject;
         RectTransform box = UiBuild.Frame(dim.transform, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
-                                          UiBuild.V(-460f, -640f), UiBuild.V(460f, 640f), new Color(0.12f, 0.10f, 0.16f, 1f));
+                                          UiBuild.V(-460f, -700f), UiBuild.V(460f, 700f), new Color(0.12f, 0.10f, 0.16f, 1f));
         UiBuild.Txt(box, "Başlık", "NASIL OYNANIR", 40, TextAnchor.MiddleCenter, UiBuild.Gold,
-                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -120f), UiBuild.V(-20f, -20f));
-        UiBuild.Txt(box, "Anlatım",
-            "1. MAĞAZA KAZMASINI AL, BİRLEŞTİRME TAHTASINA KOY.\n\n" +
-            "2. AYNI SEVİYELİ İKİ KAZMAYI ÜST ÜSTE SÜRÜKLE: BİRLEŞİP YÜKSELİR.\n\n" +
-            "3. KAZMALARI BIRAK: AŞAĞI DÜŞÜP BLOKLARI KIRAR, PARA KAZANIRSIN.\n\n" +
-            "4. AYNI SEVİYE KAZMALARI YAN YANA KOY: GÜÇ BONUSU ALIRLAR.\n\n" +
-            "5. RUBY KIRILINCA ÇEVRESİNE ZİNCİR HASAR VERİR.\n\n" +
-            "6. KAZMALAR KIRILINCA TUR BİTER. PARAYLA MAĞAZADAN YÜKSELT, TÜM LEVEL'LARI BİTİR!",
-            24, TextAnchor.UpperLeft, Color.white, z, o, UiBuild.V(40f, 160f), UiBuild.V(-40f, -140f));
+                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -100f), UiBuild.V(-20f, -20f));
+
+        Color gold = UiBuild.Gold;
+        Sprite toprak = HelpBlock(db, "toprak"), tas = HelpBlock(db, "taş"), ruby = HelpBlock(db, "ruby");
+        if (tas == null) tas = HelpBlock(db, "tas");
+
+        string[] texts =
+        {
+            "MAĞAZA KAZMASINI AL VE BİRLEŞTİRME TAHTASINA KOY.",
+            "AYNI SEVİYE İKİ KAZMAYI ÜST ÜSTE SÜRÜKLE: BİRLEŞİP YÜKSELİR.",
+            "KAZMALARI BIRAK: DÜŞÜP BLOKLARI KIRAR, PARA KAZANIRSIN.",
+            "AYNI SEVİYE KAZMALARI YAN YANA KOY: GÜÇ BONUSU ALIRLAR.",
+            "RUBY KIRILINCA ÇEVRESİNE ZİNCİR HASAR VERİR.",
+            "KAZMALAR KIRILINCA TUR BİTER. PARAYLA MAĞAZADAN YÜKSELT, TÜM LEVEL'LARI BİTİR!",
+        };
+
+        float top = -110f, rowH = 170f, gap = 12f;
+        for (int i = 0; i < texts.Length; i++)
+        {
+            float y = top - i * (rowH + gap);
+            RectTransform row = UiBuild.Rect(box, "Adım " + (i + 1), UiBuild.V(0f, 1f), UiBuild.V(1f, 1f),
+                                             UiBuild.V(24f, y - rowH), UiBuild.V(-24f, y));
+            UiBuild.Img(row, "Zemin", z, o, z, z, new Color(0.19f, 0.16f, 0.25f, 1f));
+            UiBuild.Txt(row, "Numara", (i + 1).ToString(), 26, TextAnchor.UpperLeft, gold,
+                        UiBuild.V(0f, 1f), UiBuild.V(0f, 1f), UiBuild.V(10f, -40f), UiBuild.V(50f, -6f));
+            UiBuild.Txt(row, "Yazı", texts[i], 21, TextAnchor.MiddleLeft, Color.white,
+                        z, o, UiBuild.V(400f, 8f), UiBuild.V(-14f, -8f));
+
+            switch (i)
+            {
+                case 0:   // kazma al
+                    HelpIcon(row, HelpPx(db, 0), 200f, 120f);
+                    break;
+                case 1:   // iki kazma = bir üst seviye
+                    HelpIcon(row, HelpPx(db, 0), 60f, 80f);
+                    HelpSymbol(row, "+", 125f, gold);
+                    HelpIcon(row, HelpPx(db, 0), 190f, 80f);
+                    HelpSymbol(row, "=", 255f, gold);
+                    HelpIcon(row, HelpPx(db, 1), 330f, 90f);
+                    break;
+                case 2:   // kazma > blok
+                    HelpIcon(row, HelpPx(db, 2), 80f, 110f);
+                    HelpSymbol(row, ">", 175f, gold);
+                    HelpIcon(row, toprak, 280f, 100f);
+                    break;
+                case 3:   // yan yana kazmalar = bonus
+                    HelpIcon(row, HelpPx(db, 2), 70f, 90f);
+                    HelpIcon(row, HelpPx(db, 2), 150f, 90f);
+                    HelpSymbol(row, "=", 225f, gold);
+                    UiBuild.Txt(row, "Bonus", "+%25", 30, TextAnchor.MiddleCenter, gold,
+                                UiBuild.V(0f, 0.5f), UiBuild.V(0f, 0.5f), UiBuild.V(255f, -30f), UiBuild.V(385f, 30f));
+                    break;
+                case 4:   // ruby > çevredeki bloklar
+                    HelpIcon(row, ruby, 70f, 100f);
+                    HelpSymbol(row, ">", 150f, gold);
+                    HelpIcon(row, tas, 230f, 70f);
+                    HelpIcon(row, toprak, 305f, 70f);
+                    break;
+                case 5:   // yükselt
+                    HelpIcon(row, HelpPx(db, 6), 200f, 120f);
+                    break;
+            }
+        }
+
         Text l;
         screen.helpCloseButton = UiBuild.Btn(box, "Kapat", "KAPAT", 36, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f),
-                                             UiBuild.V(-200f, 30f), UiBuild.V(200f, 130f), new Color(0.25f, 0.50f, 0.30f, 1f), out l);
+                                             UiBuild.V(-200f, 24f), UiBuild.V(200f, 124f), new Color(0.25f, 0.50f, 0.30f, 1f), out l);
         dim.gameObject.SetActive(false);
     }
 
