@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
-public enum GameState { Prepare, Round, RoundEnd, Victory }
+public enum GameState { Prepare, Round, RoundEnd, Victory, LevelComplete }
 
 /// <summary>
 /// Oyun akışı: Hazırlan (kazma al / birleştir) -> DROP -> kazılır -> tüm kazmalar kırılınca tur biter
@@ -18,14 +19,24 @@ public class GameManager : MonoBehaviour
     public GridManager grid;
     public MergeBoard board;
     public HudView hud;
+    [Tooltip("Level derinleştikçe kararan ışık atmosferi (HUD'un en arkasındaki Image)")]
+    public AtmosphereOverlay atmosphere;
 
     Camera cam;
+    float camY;
+    bool camInit;
     GameObject backdrop;
 
     GameState state;
     int money, levelIndex, purchases, roundEarned, levelStartDepth;
     float stateTimer, bannerTimer;
     string banner = "";
+
+    // Level özeti ve başarım bildirimleri
+    int levelEarned;
+    float levelTime, pollTimer, toastTimer;
+    string toast = "";
+    readonly List<string> levelAchievements = new List<string>();
 
     class Popup { public Vector3 pos; public string text; public float age; }
     readonly List<Popup> popups = new List<Popup>();
@@ -74,6 +85,7 @@ public class GameManager : MonoBehaviour
         if (board == null) board = new GameObject("MergeBoard").AddComponent<MergeBoard>();
         board.Init(database, grid, cam);
         if (hud == null) hud = FindFirstObjectByType<HudView>();
+        if (atmosphere == null) atmosphere = FindFirstObjectByType<AtmosphereOverlay>();
         WireHud();
         grid.BlockDestroyed += OnBlockDestroyed;
         NewGame();
@@ -96,6 +108,10 @@ public class GameManager : MonoBehaviour
     {
         levelStartDepth = 0;
         for (int i = 0; i < index; i++) levelStartDepth += database.levels[i].rows;
+        levelEarned = 0;
+        levelTime = 0f;
+        levelAchievements.Clear();
+        if (atmosphere != null) atmosphere.SetLevel(index, database.levels.Length);
         LevelData lv = database.levels[index];
         grid.Build(lv, index);
         if (backdrop != null) Destroy(backdrop);
@@ -113,6 +129,8 @@ public class GameManager : MonoBehaviour
         int gain = Mathf.RoundToInt(b.Data.reward * Upgrades.RewardMult);
         money += gain;
         roundEarned += gain;
+        levelEarned += gain;
+        GameStats.AddBlock(b.Data.chainRadius > 0, gain);
         popups.Add(new Popup { pos = b.transform.position, text = "+" + gain, age = 0f });
     }
 
@@ -149,6 +167,10 @@ public class GameManager : MonoBehaviour
             if (popups[i].age > 1f) popups.RemoveAt(i);
         }
         if (bannerTimer > 0f) bannerTimer -= dt;
+        if (toastTimer > 0f) toastTimer -= dt;
+        if (state != GameState.LevelComplete && state != GameState.Victory) levelTime += dt;
+        pollTimer -= dt;
+        if (pollTimer <= 0f) { pollTimer = 0.5f; PollAchievements(); }
 
         if (state == GameState.Round)
         {
@@ -175,19 +197,69 @@ public class GameManager : MonoBehaviour
 
         if (grid.IsCleared)
         {
-            levelIndex++;
-            if (levelIndex >= database.levels.Length)
+            GameStats.NoteLevelsCompleted(levelIndex + 1);
+            PollAchievements();
+            CameraShake.Add(0.3f);
+            if (hud != null && hud.levelCompleteGroup != null)
             {
-                state = GameState.Victory;
-                SaveData.SetLevel(0);   // oyun bitti, bir sonraki açılış baştan
+                ShowLevelComplete();
+                state = GameState.LevelComplete;
                 return;
             }
-            LoadLevel(levelIndex);
-            SaveData.SetLevel(levelIndex);
-            banner = "Level tamamlandı! Daha derine iniyoruz...";
-            bannerTimer = 2.5f;
+            AdvanceLevel();
+            return;
         }
         state = GameState.Prepare;
+    }
+
+    // Level bitirme ekranını doldurur
+    void ShowLevelComplete()
+    {
+        int sec = Mathf.RoundToInt(levelTime);
+        string info =
+            "Kazanılan para:  +" + UiKit.Money(levelEarned) + "\n" +
+            "Süre:  " + (sec / 60).ToString("00") + ":" + (sec % 60).ToString("00") + "\n" +
+            "Toplam para:  " + UiKit.Money(money) + "\n" +
+            "En yüksek bakiye:  " + UiKit.Money(GameStats.MaxMoney);
+        if (levelAchievements.Count > 0)
+            info += "\n\nYENİ BAŞARIM:\n" + string.Join("\n", levelAchievements.ToArray());
+        hud.levelCompleteTitle.text = "LEVEL " + (levelIndex + 1) + " TAMAMLANDI!";
+        hud.levelCompleteInfo.text = info;
+        bool last = levelIndex + 1 >= database.levels.Length;
+        Text nextLabel = hud.levelCompleteNextButton.GetComponentInChildren<Text>();
+        if (nextLabel != null) nextLabel.text = last ? "BİTİR" : "DEVAM ET";
+    }
+
+    // Level bitirme ekranından sonra bir sonraki level'a (ya da oyun sonuna) geçer
+    void AdvanceLevel()
+    {
+        levelIndex++;
+        if (levelIndex >= database.levels.Length)
+        {
+            state = GameState.Victory;
+            SaveData.SetLevel(0);   // oyun bitti, bir sonraki açılış baştan
+            return;
+        }
+        LoadLevel(levelIndex);
+        SaveData.SetLevel(levelIndex);
+        banner = "Daha derine iniyoruz...";
+        bannerTimer = 2.5f;
+        state = GameState.Prepare;
+    }
+
+    // İstatistikleri günceller, yeni açılan başarımları bildirir
+    void PollAchievements()
+    {
+        GameStats.NoteMoney(money);
+        if (board != null) GameStats.NotePickaxe(board.HighestLevel);
+        List<Achievement> fresh = Achievements.CheckNew();
+        foreach (Achievement a in fresh)
+        {
+            levelAchievements.Add(a.title);
+            toast = toastTimer > 0f ? toast + "\n" + a.title : "BAŞARIM: " + a.title;
+            toastTimer = 3.5f;
+        }
+        if (fresh.Count > 0) GameStats.Save();
     }
 
     void UpdateCamera(float dt)
@@ -202,11 +274,10 @@ public class GameManager : MonoBehaviour
             targetY = Mathf.Min(BaseCamY, lowest - 1.5f);
         }
 
-        Vector3 p = cam.transform.position;
-        p.x = 0f;
-        p.y = Mathf.Lerp(p.y, targetY, 1f - Mathf.Exp(-6f * dt));
-        p.z = -10f;
-        cam.transform.position = p;
+        if (!camInit) { camY = cam.transform.position.y; camInit = true; }
+        camY = Mathf.Lerp(camY, targetY, 1f - Mathf.Exp(-6f * dt));
+        Vector2 shake = CameraShake.Step(Time.unscaledDeltaTime);
+        cam.transform.position = new Vector3(shake.x, camY + shake.y, -10f);
     }
 
     // ---------- Arayüz (Canvas / HudView) ----------
@@ -220,6 +291,7 @@ public class GameManager : MonoBehaviour
         hud.menuButton.onClick.AddListener(() => LeaveTo(SaveData.MenuScene, SaveData.MenuScene));
         hud.shopButton.onClick.AddListener(() => LeaveTo(SaveData.ShopScene, SaveData.MineScene));
         hud.restartButton.onClick.AddListener(() => { SaveData.SetLevel(0); NewGame(); });
+        if (hud.levelCompleteNextButton != null) hud.levelCompleteNextButton.onClick.AddListener(() => { if (state == GameState.LevelComplete) AdvanceLevel(); });
     }
 
     void LeaveTo(string scene, string returnScene)
@@ -302,6 +374,8 @@ public class GameManager : MonoBehaviour
 
         hud.bannerText.text = bannerTimer > 0f ? banner : "";
         hud.victoryGroup.SetActive(state == GameState.Victory);
+        if (hud.levelCompleteGroup != null) hud.levelCompleteGroup.SetActive(state == GameState.LevelComplete);
+        if (hud.toastText != null) hud.toastText.text = toastTimer > 0f ? toast : "";
     }
 
     // ---------- Dünya üzerindeki yazılar (OnGUI): kazma seviyesi / dayanıklılık, para pop-up'ları ----------

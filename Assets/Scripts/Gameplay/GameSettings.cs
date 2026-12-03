@@ -27,6 +27,12 @@ public static class GameSettings
         set { PlayerPrefs.SetInt("set_haptics", value ? 1 : 0); PlayerPrefs.Save(); }
     }
 
+    public static bool Shake
+    {
+        get { return PlayerPrefs.GetInt("set_shake", 1) == 1; }
+        set { PlayerPrefs.SetInt("set_shake", value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
     public static bool Effects
     {
         get { return PlayerPrefs.GetInt("set_vfx", 1) == 1; }

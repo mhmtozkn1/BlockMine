@@ -31,6 +31,13 @@ public class HudView : MonoBehaviour
     [Tooltip("Kenarda görünen 'Kazma Güç Bonusu' yazısı (araç sinerjisi)")]
     public Text synergyText;
 
+    [Header("Level bitirme ekranı ve bildirim")]
+    public GameObject levelCompleteGroup;
+    public Text levelCompleteTitle, levelCompleteInfo;
+    public Button levelCompleteNextButton;
+    [Tooltip("Başarım kazanınca çıkan kısa bildirim")]
+    public Text toastText;
+
     [Header("Oyun sonu")]
     public GameObject victoryGroup;
     public Button restartButton;

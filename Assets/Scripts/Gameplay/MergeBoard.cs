@@ -241,6 +241,8 @@ public class MergeBoard : MonoBehaviour
             Vfx.Play(db.mergeVfx, other.transform.position, new Color(1f, 0.9f, 0.4f));
             Haptics.Pulse(35);
             AudioHub.Merge();
+            CameraShake.Add(0.15f);
+            GameStats.AddMerge();
         }
         else
         {

@@ -106,6 +106,8 @@ public class Block : MonoBehaviour
         Vfx.Play(grid.breakVfx, transform.position, Data.vfxColor);
         Haptics.Pulse(25);
         AudioHub.Break();
+        if (Data.chainRadius > 0) CameraShake.Add(0.4f);
+        else if (Data.reward >= 225) CameraShake.Add(0.12f);
         grid.OnBlockBroken(this);   // para + zincirleme reaksiyon burada
         Destroy(gameObject);
     }

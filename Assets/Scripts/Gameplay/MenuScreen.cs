@@ -6,9 +6,10 @@ using UnityEngine.UI;
 public class MenuScreen : MonoBehaviour
 {
     public GameDatabase database;
-    public Button continueButton, newGameButton, shopButton, settingsButton, helpButton, quitButton;
+    public Button continueButton, newGameButton, shopButton, achievementsButton, settingsButton, helpButton, quitButton;
     public Text continueLabel, moneyText;
     public SettingsPanel settings;
+    public AchievementsPanel achievements;
     public GameObject helpPanel;
     public Button helpCloseButton;
 
@@ -33,6 +34,7 @@ public class MenuScreen : MonoBehaviour
             SaveData.ReturnScene = SaveData.MenuScene;
             SceneManager.LoadScene(SaveData.ShopScene);
         });
+        if (achievementsButton != null && achievements != null) achievementsButton.onClick.AddListener(achievements.Open);
         if (settingsButton != null && settings != null) settingsButton.onClick.AddListener(settings.Open);
         if (helpButton != null && helpPanel != null) helpButton.onClick.AddListener(() => helpPanel.SetActive(true));
         if (helpCloseButton != null && helpPanel != null) helpCloseButton.onClick.AddListener(() => helpPanel.SetActive(false));
@@ -49,6 +51,7 @@ public class MenuScreen : MonoBehaviour
             UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             if (helpPanel != null && helpPanel.activeSelf) helpPanel.SetActive(false);
+            else if (achievements != null && achievements.gameObject.activeSelf) achievements.Close();
             else if (settings != null && settings.gameObject.activeSelf) settings.Close();
         }
     }

@@ -6,8 +6,8 @@ using UnityEngine.UI;
 public class SettingsPanel : MonoBehaviour
 {
     public Slider musicSlider, sfxSlider;
-    public Button muteButton, hapticsButton, effectsButton, resetButton, closeButton, yesButton, noButton;
-    public Text muteLabel, hapticsLabel, effectsLabel;
+    public Button muteButton, hapticsButton, effectsButton, shakeButton, resetButton, closeButton, yesButton, noButton;
+    public Text muteLabel, hapticsLabel, effectsLabel, shakeLabel;
     public GameObject confirmPanel;
 
     bool wired;
@@ -26,6 +26,12 @@ public class SettingsPanel : MonoBehaviour
             Haptics.Pulse(40);   // açılınca örnek titreşim
         });
         effectsButton.onClick.AddListener(() => { GameSettings.Effects = !GameSettings.Effects; Refresh(); });
+        if (shakeButton != null) shakeButton.onClick.AddListener(() =>
+        {
+            GameSettings.Shake = !GameSettings.Shake;
+            Refresh();
+            CameraShake.Add(0.3f);   // açılınca örnek sarsıntı (menüde kamera yoksa etkisizdir)
+        });
         resetButton.onClick.AddListener(() => confirmPanel.SetActive(true));
         noButton.onClick.AddListener(() => confirmPanel.SetActive(false));
         yesButton.onClick.AddListener(() =>
@@ -49,6 +55,7 @@ public class SettingsPanel : MonoBehaviour
         muteLabel.text = "SES: " + (GameSettings.Mute ? "KAPALI" : "AÇIK");
         hapticsLabel.text = "TİTREŞİM: " + (GameSettings.Haptics ? "AÇIK" : "KAPALI");
         effectsLabel.text = "EFEKTLER: " + (GameSettings.Effects ? "AÇIK" : "KAPALI");
+        if (shakeLabel != null) shakeLabel.text = "SARSINTI: " + (GameSettings.Shake ? "AÇIK" : "KAPALI");
     }
 
     public void Open() { gameObject.SetActive(true); }

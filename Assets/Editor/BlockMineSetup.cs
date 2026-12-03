@@ -542,6 +542,7 @@ public static class BlockMineSetup
         screen.continueButton = MenuButton(list, "Oyna", "OYNA", 40, btn, out lbl); screen.continueLabel = lbl;
         screen.newGameButton = MenuButton(list, "Yeni Oyun", "YENİ OYUN", 40, btn, out lbl);
         screen.shopButton = MenuButton(list, "Mağaza", "MAĞAZA", 40, btn, out lbl);
+        screen.achievementsButton = MenuButton(list, "Başarımlar", "BAŞARIMLAR", 36, btn, out lbl);
         screen.settingsButton = MenuButton(list, "Ayarlar", "AYARLAR", 40, btn, out lbl);
         screen.helpButton = MenuButton(list, "Nasıl Oynanır", "NASIL OYNANIR", 34, btn, out lbl);
         screen.quitButton = MenuButton(list, "Çıkış", "ÇIKIŞ", 40, btn, out lbl);
@@ -551,6 +552,7 @@ public static class BlockMineSetup
 
         BuildSettingsPanel(canvas.transform, screen);
         BuildHelpPanel(canvas.transform, screen, db);
+        BuildAchievementsPanel(canvas.transform, screen);
     }
 
     // Ayarlar paneli: başlangıçta kapalı, AYARLAR düğmesiyle açılır
@@ -564,7 +566,7 @@ public static class BlockMineSetup
         screen.settings = sp;
 
         RectTransform box = UiBuild.Frame(dim.transform, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
-                                          UiBuild.V(-460f, -600f), UiBuild.V(460f, 600f), new Color(0.12f, 0.10f, 0.16f, 1f));
+                                          UiBuild.V(-460f, -650f), UiBuild.V(460f, 650f), new Color(0.12f, 0.10f, 0.16f, 1f));
         System.Func<float, float, RectTransform> row = (top, h) =>
             UiBuild.Rect(box, "Satır", UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(40f, top - h), UiBuild.V(-40f, top));
 
@@ -578,8 +580,9 @@ public static class BlockMineSetup
         sp.muteButton = UiBuild.Btn(row(-440f, 100f), "Ses Aç Kapa", "SES: AÇIK", 32, z, o, z, z, btn, out l); sp.muteLabel = l;
         sp.hapticsButton = UiBuild.Btn(row(-560f, 100f), "Titreşim", "TİTREŞİM: AÇIK", 32, z, o, z, z, btn, out l); sp.hapticsLabel = l;
         sp.effectsButton = UiBuild.Btn(row(-680f, 100f), "Efektler", "EFEKTLER: AÇIK", 32, z, o, z, z, btn, out l); sp.effectsLabel = l;
-        sp.resetButton = UiBuild.Btn(row(-820f, 100f), "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA", 30, z, o, z, z, new Color(0.60f, 0.20f, 0.18f, 1f), out l);
-        sp.closeButton = UiBuild.Btn(row(-960f, 100f), "Kapat", "KAPAT", 36, z, o, z, z, new Color(0.25f, 0.50f, 0.30f, 1f), out l);
+        sp.shakeButton = UiBuild.Btn(row(-800f, 100f), "Sarsıntı", "SARSINTI: AÇIK", 32, z, o, z, z, btn, out l); sp.shakeLabel = l;
+        sp.resetButton = UiBuild.Btn(row(-940f, 100f), "İlerlemeyi Sıfırla", "İLERLEMEYİ SIFIRLA", 30, z, o, z, z, new Color(0.60f, 0.20f, 0.18f, 1f), out l);
+        sp.closeButton = UiBuild.Btn(row(-1080f, 100f), "Kapat", "KAPAT", 36, z, o, z, z, new Color(0.25f, 0.50f, 0.30f, 1f), out l);
 
         // Sıfırlama onayı
         Image cdim = UiBuild.Img(dim.transform, "Onay Paneli", z, o, z, z, new Color(0f, 0f, 0f, 0.6f));
@@ -594,6 +597,43 @@ public static class BlockMineSetup
         sp.noButton = UiBuild.Btn(cbox, "Hayır", "HAYIR", 34, UiBuild.V(0.5f, 0f), UiBuild.V(1f, 0.38f),
                                   UiBuild.V(15f, 30f), UiBuild.V(-30f, 0f), btn, out l);
         cdim.gameObject.SetActive(false);
+        dim.gameObject.SetActive(false);
+    }
+
+    static void BuildAchievementsPanel(Transform canvas, MenuScreen screen)
+    {
+        Vector2 z = Vector2.zero, o = Vector2.one;
+        Color green = new Color(0.25f, 0.50f, 0.30f, 1f);
+        Image dim = UiBuild.Img(canvas, "Başarımlar Paneli", z, o, z, z, new Color(0f, 0f, 0f, 0.75f));
+        dim.raycastTarget = true;
+        AchievementsPanel ap = dim.gameObject.AddComponent<AchievementsPanel>();
+        screen.achievements = ap;
+        RectTransform box = UiBuild.Frame(dim.transform, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
+                                          UiBuild.V(-460f, -760f), UiBuild.V(460f, 760f), new Color(0.12f, 0.10f, 0.16f, 1f));
+        ap.headerText = UiBuild.Txt(box, "Başlık", "BAŞARIMLAR", 36, TextAnchor.MiddleCenter, UiBuild.Gold,
+                                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -100f), UiBuild.V(-20f, -20f));
+        ap.statsText = UiBuild.Txt(box, "İstatistikler", "", 20, TextAnchor.UpperLeft, Color.white,
+                                   UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(40f, -300f), UiBuild.V(-40f, -108f));
+        int n = Achievements.All.Length;
+        ap.rows = new AchievementsPanel.Row[n];
+        for (int i = 0; i < n; i++)
+        {
+            float top = -310f - i * 76f;
+            RectTransform r = UiBuild.Rect(box, "Başarım " + (i + 1), UiBuild.V(0f, 1f), UiBuild.V(1f, 1f),
+                                           UiBuild.V(24f, top - 70f), UiBuild.V(-24f, top));
+            AchievementsPanel.Row row = new AchievementsPanel.Row();
+            row.bg = UiBuild.Img(r, "Zemin", z, o, z, z, new Color(0.17f, 0.15f, 0.22f, 1f));
+            row.mark = UiBuild.Txt(r, "İşaret", "--", 24, TextAnchor.MiddleCenter, Color.white,
+                                   UiBuild.V(0f, 0f), UiBuild.V(0f, 1f), UiBuild.V(8f, 0f), UiBuild.V(80f, 0f));
+            row.title = UiBuild.Txt(r, "Başlık", Achievements.All[i].title, 22, TextAnchor.MiddleLeft, Color.white,
+                                    UiBuild.V(0f, 0.5f), UiBuild.V(1f, 1f), UiBuild.V(95f, 0f), UiBuild.V(-10f, -4f));
+            row.desc = UiBuild.Txt(r, "Açıklama", Achievements.All[i].desc, 15, TextAnchor.MiddleLeft, Color.white,
+                                   UiBuild.V(0f, 0f), UiBuild.V(1f, 0.5f), UiBuild.V(95f, 4f), UiBuild.V(-10f, 0f));
+            ap.rows[i] = row;
+        }
+        Text l;
+        ap.closeButton = UiBuild.Btn(box, "Kapat", "KAPAT", 36, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f),
+                                     UiBuild.V(-200f, 24f), UiBuild.V(200f, 124f), green, out l);
         dim.gameObject.SetActive(false);
     }
 
@@ -791,6 +831,7 @@ public static class BlockMineSetup
         gm.grid = grid;
         gm.board = board;
         gm.hud = BuildHud(db);
+        gm.atmosphere = gm.hud != null ? gm.hud.GetComponentInChildren<AtmosphereOverlay>() : null;
         EditorUtility.SetDirty(gm);
 
         UiBuild.EnsureEventSystem();
@@ -806,6 +847,10 @@ public static class BlockMineSetup
         Canvas canvas = UiBuild.MakeCanvas("HUD");
         HudView hud = canvas.gameObject.AddComponent<HudView>();
         Color gold = UiBuild.Gold;
+
+        // Işık atmosferi: HUD'un en arkasında, derin level'larda kenarları karartır (Level 1'de görünmez)
+        Image atm = UiBuild.Img(canvas.transform, "Işık Atmosferi", z, o, z, z, new Color(0.02f, 0.01f, 0.06f, 0f));
+        atm.gameObject.AddComponent<AtmosphereOverlay>().image = atm;
 
         // Üst çubuk: 3 panel
         RectTransform bar = UiBuild.Rect(canvas.transform, "Üst Çubuk", UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(14f, -160f), UiBuild.V(-14f, -10f));
@@ -862,6 +907,26 @@ public static class BlockMineSetup
                     UiBuild.V(0f, 0f), UiBuild.V(1f, 0f), UiBuild.V(20f, 50f), UiBuild.V(-20f, 150f));
         hud.bannerText = UiBuild.Txt(canvas.transform, "Duyuru", "", 30, TextAnchor.MiddleCenter, Color.yellow,
                     UiBuild.V(0f, 0.55f), UiBuild.V(1f, 0.7f), UiBuild.V(20f, 0f), UiBuild.V(-20f, 0f));
+
+        // Başarım bildirimi (kısa süre görünür)
+        hud.toastText = UiBuild.Txt(canvas.transform, "Başarım Bildirimi", "", 24, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.3f),
+                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -360f), UiBuild.V(-20f, -270f));
+
+        // Level bitirme ekranı
+        RectTransform lc = UiBuild.Full(canvas.transform, "Level Bitti");
+        Image lcDim = lc.gameObject.AddComponent<Image>();
+        lcDim.color = new Color(0f, 0f, 0f, 0.7f);
+        RectTransform lcBox = UiBuild.Frame(lc, "Çerçeve", UiBuild.V(0.5f, 0.5f), UiBuild.V(0.5f, 0.5f),
+                    UiBuild.V(-440f, -420f), UiBuild.V(440f, 420f), new Color(0.12f, 0.10f, 0.16f, 1f));
+        hud.levelCompleteTitle = UiBuild.Txt(lcBox, "Başlık", "LEVEL 1 TAMAMLANDI!", 34, TextAnchor.MiddleCenter, gold,
+                    UiBuild.V(0f, 1f), UiBuild.V(1f, 1f), UiBuild.V(20f, -120f), UiBuild.V(-20f, -20f));
+        hud.levelCompleteInfo = UiBuild.Txt(lcBox, "Bilgi", "", 24, TextAnchor.UpperLeft, Color.white,
+                    z, o, UiBuild.V(50f, 150f), UiBuild.V(-50f, -140f));
+        Text lcLabel;
+        hud.levelCompleteNextButton = UiBuild.Btn(lcBox, "Devam Et", "DEVAM ET", 36, UiBuild.V(0.5f, 0f), UiBuild.V(0.5f, 0f),
+                    UiBuild.V(-220f, 30f), UiBuild.V(220f, 130f), new Color(0.25f, 0.50f, 0.30f, 1f), out lcLabel);
+        hud.levelCompleteGroup = lc.gameObject;
+        lc.gameObject.SetActive(false);
 
         // Oyun sonu
         RectTransform vic = UiBuild.Full(canvas.transform, "Oyun Sonu");
