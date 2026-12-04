@@ -104,7 +104,8 @@ public class Pickaxe : MonoBehaviour
         {
             hitTimer = data.hitInterval * Upgrades.HitIntervalMult;
             float dmg = data.damage * Upgrades.DamageMult * board.SynergyMultiplier(this);
-            top.TakeDamage(dmg);
+            IDamageable target = top;   // kazma hedefin türünü bilmez, sadece hasar verir
+            target.TakeDamage(dmg);
             swing = 1f;
             hitsLeft--;
             if (hitsLeft <= 0)

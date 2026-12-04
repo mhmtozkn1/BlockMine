@@ -25,6 +25,8 @@ public class GameManager : MonoBehaviour
     [Tooltip("Level derinleştikçe kararan ışık atmosferi (HUD'un en arkasındaki Image)")]
     public AtmosphereOverlay atmosphere;
 
+    HudPresenter presenter;   // HUD'a yazma işi ayrı sınıfta (HudPresenter.cs)
+
     Camera cam;
     float camY;
     bool camInit;
@@ -95,6 +97,7 @@ public class GameManager : MonoBehaviour
         board.Init(database, grid, cam);
         if (hud == null) hud = FindFirstObjectByType<HudView>();
         if (atmosphere == null) atmosphere = FindFirstObjectByType<AtmosphereOverlay>();
+        if (hud != null) presenter = new HudPresenter(hud, database);
         WireHud();
         grid.BlockDestroyed += OnBlockDestroyed;
         NewGame();
@@ -331,79 +334,51 @@ public class GameManager : MonoBehaviour
 
     void RefreshHudSprites(LevelData lv)
     {
-        if (hud == null) return;
-        for (int i = 0; i < hud.pickaxeIcons.Length && i < database.pickaxes.Length; i++)
-            hud.pickaxeIcons[i].sprite = database.pickaxes[i].sprite;
-
-        BlockData main = null;
-        if (lv.spawns != null && lv.spawns.Length > 0) main = lv.spawns[0].block;
-        if (lv.topRowBlock != null) main = lv.topRowBlock;
-        hud.shopBlockIcon.sprite = main != null ? main.sprite : null;
-        hud.shopBlockIcon.enabled = main != null;
-        PickaxeData shop = database.GetPickaxe(shopLevel);
-        hud.shopPickaxeIcon.sprite = shop != null ? shop.sprite : null;
+        if (presenter != null) presenter.SetLevelSprites(lv, shopLevel);
     }
 
+    // Oyun durumunu HudSnapshot'a toplar; ekrana yazmayı HudPresenter yapar (oyun mantığı ile arayüz ayrı).
     void UpdateHud()
     {
-        if (hud == null) return;
-        var tr = new System.Globalization.CultureInfo("tr-TR");
+        if (presenter == null) return;
         int count = LevelCount;
-        LevelData lv = GetLevel(Mathf.Clamp(levelIndex, 0, count - 1));
+        int lvIndex = Mathf.Clamp(levelIndex, 0, count - 1);
         int lvNo = Mathf.Min(levelIndex + 1, count);
-
-        hud.moneyText.text = UiKit.Money(money);
-        hud.levelNameText.text = lv.levelName.ToUpper(tr);
-        hud.levelCountText.text = lvNo + " / " + count;
 
         float prog = (lvNo - 1) / (float)count;
         if (grid != null && grid.TotalBlocks > 0)
             prog += (1f - grid.RemainingBlocks / (float)grid.TotalBlocks) / count;
-        hud.progressFill.anchorMax = new Vector2(Mathf.Clamp01(prog), 1f);
 
-        int best = Mathf.Max(board.HighestLevel, shopLevel);
-        for (int i = 0; i < hud.pickaxeIcons.Length && i < database.pickaxes.Length; i++)
+        // Yan yana aynı seviyeli kazmaların en yüksek bonusu
+        float bestSyn = 1f;
+        foreach (Pickaxe px in board.Slots)
         {
-            PickaxeData pd = database.pickaxes[i];
-            Color c = pd.tint;
-            c.a = pd.level <= best ? 1f : 0.3f;
-            hud.pickaxeIcons[i].color = c;
+            if (px == null || (px.state != PickaxeState.Idle && px.state != PickaxeState.Digging)) continue;
+            bestSyn = Mathf.Max(bestSyn, board.SynergyMultiplier(px));
         }
 
-        hud.depthText.text = "Derinlik " + levelStartDepth + "-" + (levelStartDepth + grid.Rows) + " m";
-
-        bool prepare = state == GameState.Prepare;
-        hud.prepareGroup.SetActive(prepare);
-        if (prepare)
+        PickaxeData shop = database.GetPickaxe(shopLevel);
+        HudSnapshot snap = new HudSnapshot
         {
-            PickaxeData shop = database.GetPickaxe(shopLevel);
-            hud.buyLabel.text = shop.displayName + " Kazma Al\n(" + Price + " para)";
-            hud.buyButton.interactable = money >= Price && board.HasEmptySlot;
-            hud.dropButton.interactable = board.Count > 0 && board.AllIdle;
-        }
-
-        if (state == GameState.Round) hud.statusText.text = "Kazı sürüyor...  (+" + roundEarned + ")";
-        else if (state == GameState.RoundEnd) hud.statusText.text = "Tur bitti!  Kazanç: +" + roundEarned;
-        else hud.statusText.text = "";
-
-        // Kazma güç bonusu (araç sinerjisi): yan yana aynı seviyeli kazmaların en yüksek bonusu
-        if (hud.synergyText != null)
-        {
-            float bestSyn = 1f;
-            foreach (Pickaxe px in board.Slots)
-            {
-                if (px == null || (px.state != PickaxeState.Idle && px.state != PickaxeState.Digging)) continue;
-                bestSyn = Mathf.Max(bestSyn, board.SynergyMultiplier(px));
-            }
-            int pct = Mathf.RoundToInt((bestSyn - 1f) * 100f);
-            hud.synergyText.text = "KAZMA GÜÇ BONUSU  +%" + pct;
-            hud.synergyText.color = pct > 0 ? new Color(1f, 0.6f, 0.15f) : new Color(1f, 1f, 1f, 0.55f);
-        }
-
-        hud.bannerText.text = bannerTimer > 0f ? banner : "";
-        hud.victoryGroup.SetActive(state == GameState.Victory);
-        if (hud.levelCompleteGroup != null) hud.levelCompleteGroup.SetActive(state == GameState.LevelComplete);
-        if (hud.toastText != null) hud.toastText.text = toastTimer > 0f ? toast : "";
+            money = money,
+            levelNumber = lvNo,
+            levelCount = count,
+            levelName = GetLevel(lvIndex).levelName,
+            progress = prog,
+            bestPickaxeLevel = Mathf.Max(board.HighestLevel, shopLevel),
+            depthFrom = levelStartDepth,
+            depthTo = levelStartDepth + grid.Rows,
+            state = state,
+            shopPickaxeName = shop != null ? shop.displayName : "",
+            price = Price,
+            canBuy = money >= Price && board.HasEmptySlot,
+            canDrop = board.Count > 0 && board.AllIdle,
+            roundEarned = roundEarned,
+            bestSynergy = bestSyn,
+            banner = bannerTimer > 0f ? banner : "",
+            toast = toastTimer > 0f ? toast : "",
+        };
+        presenter.Refresh(snap);
     }
 
     // ---------- Dünya üzerindeki yazılar (OnGUI): kazma seviyesi / dayanıklılık, para pop-up'ları ----------

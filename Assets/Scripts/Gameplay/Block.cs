@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>Izgaradaki tek bir blok. Hasar alır, canı bitince kırılır.</summary>
-public class Block : MonoBehaviour
+public class Block : MonoBehaviour, IDamageable
 {
     [SerializeField] BlockData data;
     [SerializeField] int col, row;

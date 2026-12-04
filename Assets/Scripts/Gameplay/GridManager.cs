@@ -146,8 +146,10 @@ public class GridManager : MonoBehaviour
                 for (int dr = -rad; dr <= rad; dr++)
                 {
                     if (dc == 0 && dr == 0) continue;
-                    Block n = GetBlock(b.Col + dc, b.Row + dr);
-                    if (n != null) n.TakeDamage(b.Data.chainDamage);
+                    Block nb = GetBlock(b.Col + dc, b.Row + dr);
+                    if (nb == null) continue;
+                    IDamageable n = nb;
+                    n.TakeDamage(b.Data.chainDamage);
                 }
             }
         }
