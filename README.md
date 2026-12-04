@@ -48,3 +48,7 @@ Maden sahnesi toplam **8 level**'dan oluşur. Her level, bir önceki level'ın b
 - Kazma birleştirme sesi: ekip tarafından üretildi.
 - Fontlar: Press Start 2P, VT323 (Google Fonts, SIL OFL).
 - Arka plan müziği: "Game Music Loop 7" - xtremefreddy (Gaston A-P), Pixabay. Döngü için kısaltılıp kenar geçişi düzenlendi.
+
+## Yapay Zekâ Kullanımı
+
+Bu projede üretken yapay zekâ araçlarından yararlanılmıştır. Özellikle kod, metinler ve dokümantasyon için Claude (Anthropic) ile çalışılmıştır. Fikir, tasarım kararları, test ve entegrasyon ekip tarafından yapılmıştır.
