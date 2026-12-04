@@ -14,8 +14,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Magaza.unity
     guid: f86a648bc46703343bab7075bf035b10
-  - enabled: 1
-    path: Assets/Scenes/Sonsuz.unity
-    guid: b2eada5d6fbb54f458e09c004b6769d9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
